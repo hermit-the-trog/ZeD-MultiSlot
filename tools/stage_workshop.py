@@ -10,7 +10,8 @@ What it does:
      visibility, keeping the item id once Steam has given one (a new upload without it would make a second item);
   3. copies workshop/preview.png beside it (the listing picture).
 
-Then the director uploads from the game: main menu, Workshop, pick ZeD-MultiSlot, Upload. The Steam app must be
+Item 3841153250, created Nov 16 2026 by SteamCMD (public). Later updates: SteamCMD with publishedfileid 3841153250 (keep
+it, or a second item is made), or the game: main menu, Workshop, pick ZeD-MultiSlot, Upload. The Steam app must be
 online. After the upload, delete Contents/ (workshop.txt, with its new id, and preview.png stay).
 
 Steam's description limit is 8,000 characters, and the game adds a "Workshop ID" and a "Mod ID" line (about 50
