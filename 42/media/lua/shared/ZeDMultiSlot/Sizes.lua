@@ -23,12 +23,14 @@
 --           ZMS.Sizes.set("MyMod.BigThing", 3, 2)         -- 3 across, 2 down
 --           ZMS.Sizes.setShare("MyMod.Pebble", 40)        -- 40 pebbles share a square
 --       end
---   That is all. Put it in shared/ so a server knows the size too (the
---   server checks the rule when space counts).
+--   That is all. Put it in shared/, next to this file, so it loads before
+--   anything that asks for a size.
 --
 -- Why shared/
---   The server checks every move when space counts (Rule.lua), and it can
---   only check what it can measure. Code in client/ never runs on a server.
+--   In 42.22 the rule is checked in each player's own game (the game's move
+--   action is client code; see Rule.lua). shared/ still suits sizes: it is
+--   plain data with no drawing, and it loads before client/, so every client
+--   file can count on it.
 -- ============================================================================
 
 require "ZeDMultiSlot/Config"
