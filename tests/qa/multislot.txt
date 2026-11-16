@@ -1,0 +1,4 @@
+# ZeD-MultiSlot/tests/qa/multislot.txt: the add-on's in-game check, run by ZeD-UI's QA runner
+# (paths relative to ZeD-UI's ZeDUI/tools/qa)
+zedqa_prelude.lua | pre | timeout=120
+../../../../../ZeD-MultiSlot/tests/qa/zedqa_multislot.lua | zms | timeout=300
