@@ -2,7 +2,7 @@
 
 The same pixel style as ZeD-GUI's own cover (ZeD.UI: ZeDUI/workshop/thumbnail/src_1993_dark.py): a 128 x 128
 picture drawn pixel by pixel, the American flag desktop, the white menu bar, a ZeD Dark window, the tape across
-the foot. Inside the window: a bag's grid with a rifle lying 1 x 4, an axe standing 2 x 4, a first aid kit 2 x 2
+the foot (BETA, as on ZeD-GUI's). Inside the window: a bag's grid with a rifle lying 1 x 4, an axe standing 2 x 4, a first aid kit 2 x 2
 and small things in single squares, and a green outline where the next item fits (the place-mode outline).
 
 Writes three files beside the mod (the game and Steam read them):
@@ -201,11 +201,11 @@ def cover():
         for x in range(128):
             if ((x + y) // 4) % 2 == 0: A.P(x, y, INKT)
     A.R(0, ty0, 127, ty0, INKT); A.R(0, ty1, 127, ty1, INKT); A.R(0, ty0 + 1, 127, ty0 + 1, (255, 232, 120))
-    t = "FOR ZED-GUI"
-    w = A.tw(t, F57) + 1
-    x = 64 - w // 2 - 5
-    A.R(x, ty0 + 2, x + w + 9, ty1 - 1, TAPE)
-    A.text(t, x + 5, ty0 + 3, INKT, F57); A.text(t, x + 6, ty0 + 3, INKT, F57)
+    for cx in (32, 96):                     # BETA twice on the tape, as on ZeD-GUI's cover
+        w = A.tw("BETA", F57) + 1
+        x = cx - w // 2 - 5
+        A.R(x, ty0 + 2, x + w + 9, ty1 - 1, TAPE)
+        A.text("BETA", x + 5, ty0 + 3, INKT, F57)
     return A.im
 
 

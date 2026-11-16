@@ -19,9 +19,9 @@ characters for this mod), so the page text must stay under about 7,900.
 import os
 import shutil
 
-TITLE = "ZeD Multi-Slot"
+TITLE = "ZeD Multi-Slot [BETA]"
 FOLDER = "ZeD-MultiSlot"
-TAGS = "Build 42;Interface;QoL"
+TAGS = "Build 42;Interface;QoL;WIP"
 VISIBILITY = "public"
 LIMIT = 7900
 

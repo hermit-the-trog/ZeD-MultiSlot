@@ -1,4 +1,4 @@
-ZeD Multi-Slot 1.0.0
+ZeD Multi-Slot 0.1.0-beta1
 An add-on for ZeD-GUI (0.3.0-beta17 or later), Project Zomboid Build 42.
 
 WHAT IT IS
