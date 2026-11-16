@@ -190,17 +190,24 @@ end
 -- ============================================================================
 local drag = { first = nil, turned = false }
 
--- A new drag starts with the item lying as the player last left it.
-local function dragOf(items)
+-- A new drag starts with the item lying as the player last left it: if it
+-- already sits in this container turned, the drag starts turned. (Found by
+-- hand in game, Nov 16: a hammer laid sideways was picked up upright.)
+local function dragOf(items, ctx)
     local first = items and items[1]
     if drag.first ~= first then
         drag.first, drag.turned = first, false
+        local last = ctx and L.last[ctx.key]
+        local piece = last and last.pieceOf[first]
+        local memory = piece and L.memory(ctx.player, ctx.key)
+        local spot = memory and memory[piece.key]
+        if spot and spot.r then drag.turned = true end
     end
     return first
 end
 
 function L.dragShape(items, ctx)
-    local first = dragOf(items)
+    local first = dragOf(items, ctx)
     if not first then return 1, 1 end
     local w, h = ZMS.Sizes.of(first)
     if drag.turned then return h, w end
@@ -208,12 +215,12 @@ function L.dragShape(items, ctx)
 end
 
 function L.turn(items, ctx)
-    dragOf(items)
+    dragOf(items, ctx)
     drag.turned = not drag.turned
 end
 
 function L.canPlace(items, ctx, x, y, w, h)
-    local first = dragOf(items)
+    local first = dragOf(items, ctx)
     local last = ctx and L.last[ctx.key]
     if not (first and last) then return true end
     if x < 0 or y < 0 or x + w > last.cols or (last.limited and y + h > last.rows) then
@@ -239,7 +246,7 @@ function L.canPlace(items, ctx, x, y, w, h)
 end
 
 function L.drop(items, ctx, x, y, srcInv)
-    local first = dragOf(items)
+    local first = dragOf(items, ctx)
     if not (first and ctx) then return false end
     local memory = L.memory(ctx.player, ctx.key)
     local last = L.last[ctx.key]
