@@ -130,7 +130,10 @@ local function clothingShape(wt)
 end
 
 local function autoShape(item)
-    local wt = try(item.getActualWeight, item) or 0.5
+    -- (The game keeps weights as floats: a CD of "0.3" reads 0.30000001, which would
+    -- tip it over the 0.3 line into 1 x 2. Taking a hair off first, 0.005, puts every
+    -- weight on the side of the line it shows as in the game. Found in game, Nov 15.)
+    local wt = (try(item.getActualWeight, item) or 0.5) - 0.005
     if instanceof(item, "HandWeapon") then return weaponShape(item, wt) end
     if instanceof(item, "Clothing") then return clothingShape(wt) end
     return byWeight(wt)
