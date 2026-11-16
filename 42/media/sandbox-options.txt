@@ -1,0 +1,42 @@
+VERSION = 1,
+
+option ZeDMultiSlot.Rule
+{
+	type = enum, numValues = 2, default = 1,
+	page = ZeDMultiSlot, translation = ZeDMultiSlot_Rule,
+	valueTranslation = ZeDMultiSlot_Rule,
+}
+
+option ZeDMultiSlot.BagRoom
+{
+	type = enum, numValues = 3, default = 2,
+	page = ZeDMultiSlot, translation = ZeDMultiSlot_BagRoom,
+	valueTranslation = ZeDMultiSlot_BagRoom,
+}
+
+option ZeDMultiSlot.Pockets
+{
+	type = enum, numValues = 3, default = 2,
+	page = ZeDMultiSlot, translation = ZeDMultiSlot_Pockets,
+	valueTranslation = ZeDMultiSlot_Pockets,
+}
+
+option ZeDMultiSlot.Nest
+{
+	type = enum, numValues = 2, default = 1,
+	page = ZeDMultiSlot, translation = ZeDMultiSlot_Nest,
+	valueTranslation = ZeDMultiSlot_Nest,
+}
+
+option ZeDMultiSlot.Overflow
+{
+	type = enum, numValues = 2, default = 1,
+	page = ZeDMultiSlot, translation = ZeDMultiSlot_Overflow,
+	valueTranslation = ZeDMultiSlot_Overflow,
+}
+
+option ZeDMultiSlot.Share
+{
+	type = boolean, default = true,
+	page = ZeDMultiSlot, translation = ZeDMultiSlot_Share,
+}

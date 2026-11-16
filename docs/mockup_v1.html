@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-slot Inventory Mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;500;700&family=Fira+Sans+Condensed:wght@400;500;600&display=swap">
+<style>
+:root {
+  --base: #1a1a1e; --surface-1: #222226; --surface-2: #2a2a2e; --surface-3: #333338;
+  --border: rgba(255,255,255,0.10); --border-strong: rgba(255,255,255,0.20);
+  --text: #d4d4d8; --text-secondary: rgba(255,255,255,0.45); --text-heading: rgba(255,255,255,0.65);
+  --accent: #d4922a; --danger: #c44040; --warning: #c49040; --positive: #4a9a5a;
+  --stripe-1: #333338; --stripe-2: #2a2a2e;
+  --font-mono: 'Fira Mono', monospace; --font-sans: 'Fira Sans Condensed', sans-serif;
+  --cell: 46px; --gap: 3px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #121214; color: var(--text); font-family: var(--font-mono); font-size: 13px; }
+.page { display: flex; gap: 18px; padding: 18px; align-items: flex-start; flex-wrap: wrap; }
+.win { background: rgba(26,26,30,0.92); border: 1px solid var(--border-strong); }
+.title { height: 20px; display: flex; align-items: center; gap: 8px; padding: 0 6px; border-bottom: 1px solid var(--border-strong);
+  background: repeating-linear-gradient(to bottom, var(--stripe-1) 0 2px, var(--stripe-2) 2px 4px); }
+.close { width: 11px; height: 11px; border: 1px solid var(--border-strong); background: var(--surface-1); }
+.title .t { margin: 0 auto; background: var(--surface-2); padding: 0 8px; color: var(--accent); font-size: 12px; }
+.title .r { font-size: 11px; color: var(--text-heading); background: var(--surface-2); padding: 0 4px; }
+.inv { display: flex; }
+.rail { width: 40px; border-right: 1px solid var(--border); padding: 6px 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.rail div { width: 22px; height: 22px; background: var(--surface-3); border: 1px solid var(--border); }
+.rail div.on { background: var(--accent); }
+.cols { display: flex; }
+.col { border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+.head { display: flex; align-items: center; gap: 6px; padding: 8px 8px; border-bottom: 1px solid var(--border); min-height: 46px; }
+.head .nm { font-size: 15px; font-weight: 500; flex: 1; }
+.head .wt { text-align: right; font-size: 12px; color: var(--text-heading); line-height: 1.3; }
+.head .wt b { color: var(--text); font-weight: 500; }
+.head .sp { font-size: 11px; color: var(--text-secondary); }
+.icobtn { width: 22px; height: 22px; border: 1px solid var(--border-strong); background: var(--surface-2); display: grid; place-items: center; }
+.icobtn.on { background: var(--accent); border-color: var(--accent); }
+.icobtn i { width: 10px; height: 10px; background:
+  linear-gradient(var(--base),var(--base)) 4px 0/2px 10px no-repeat, linear-gradient(var(--base),var(--base)) 0 4px/10px 2px no-repeat; }
+.gridwrap { padding: 8px; position: relative; }
+.grid { position: relative; }
+.sq { position: absolute; width: var(--cell); height: var(--cell); border: 1px dashed rgba(255,255,255,0.08); }
+.sq.hidden { display: none; }
+.item { position: absolute; background: var(--stripe-1); border: 1px solid var(--border-strong); cursor: grab; overflow: hidden; }
+.item:hover { background: #3c3c42; }
+.item.sel { background: color-mix(in srgb, var(--accent) 35%, var(--stripe-1)); }
+.item .pic { position: absolute; inset: 12px 3px 22px 3px; display: grid; place-items: center; }
+.item .pic span { font-family: var(--font-sans); font-size: 12px; color: var(--text); text-align: center; line-height: 1.05; }
+.item.tall .pic span { writing-mode: vertical-rl; }
+.item .w { position: absolute; top: 1px; right: 1px; font-size: 9px; background: var(--surface-1); padding: 0 2px; color: var(--accent); }
+.item .n { position: absolute; bottom: 9px; right: 2px; font-size: 10px; background: var(--surface-1); padding: 0 2px; }
+.item .c { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 4px; border: 1px solid var(--border-strong); background:
+  linear-gradient(var(--positive),var(--positive)) 0 0/var(--cond,100%) 100% no-repeat; }
+.item .nf { position: absolute; top: 2px; left: 2px; width: 7px; height: 7px; background: var(--warning); display: none; }
+.look .item.nofit .nf { display: block; }
+.item.drag { opacity: 0.35; }
+.hand { position: absolute; left: -2px; top: 50%; transform: translateY(-50%); width: 0; height: 0;
+  border-left: 9px solid var(--accent); border-top: 6px solid transparent; border-bottom: 6px solid transparent; }
+.ghost { position: absolute; pointer-events: none; border: 2px solid var(--positive); background: rgba(74,154,90,0.18); display: none; }
+.ghost.bad { border-color: var(--danger); background: rgba(196,64,64,0.18); }
+.over { margin: 0 8px 8px; border: 1px solid var(--warning); padding: 4px 6px; display: none; }
+.over .h { color: var(--warning); font-size: 11px; margin-bottom: 4px; display: flex; gap: 6px; align-items: center; }
+.over .h::before { content: ""; width: 7px; height: 7px; background: var(--warning); }
+.over .row { position: relative; height: var(--cell); }
+.band { display: flex; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--border); margin-top: auto; align-items: center; }
+.btn { position: relative; padding: 3px 12px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--surface-2);
+  color: var(--text); font-family: var(--font-mono); font-size: 12px; cursor: pointer; }
+.btn::before { content: ""; position: absolute; inset: 2px; border: 1px solid var(--border-strong); border-radius: 2px; pointer-events: none; }
+.btn.default, .btn.default::before { border-color: var(--accent); } .btn.default { color: var(--accent); }
+.btn .g { display: inline-block; min-width: 14px; height: 14px; border-radius: 7px; background: var(--surface-3); font-size: 10px; line-height: 14px; text-align: center; margin-right: 5px; }
+.foot { border-top: 1px solid var(--border-strong); padding: 4px 8px; font-family: var(--font-sans); font-size: 13px; color: var(--text-heading); background: var(--surface-1); min-height: 24px; }
+.foot.warn { color: var(--warning); }
+/* options */
+.opt { width: 470px; }
+.opt .body { display: flex; height: 560px; }
+.side { width: 130px; border-right: 1px solid var(--border); padding: 6px 0; }
+.side div { padding: 4px 10px; font-size: 12px; color: var(--text-heading); }
+.side div.on { background: var(--accent); color: var(--base); }
+.panel { flex: 1; overflow: auto; padding: 4px 12px 12px; }
+.sec { font-size: 11px; letter-spacing: 0.06em; color: var(--text-heading); text-transform: uppercase; margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+.orow { padding: 5px 4px; display: flex; flex-direction: column; gap: 4px; position: relative; }
+.orow.focus::before { content: ""; position: absolute; left: -10px; top: 9px; border-left: 8px solid var(--accent); border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+.orow .l { font-size: 12px; }
+.orow .u { font-family: var(--font-sans); font-size: 12px; color: var(--text-secondary); }
+.orow.ro { opacity: 0.55; }
+.radios { display: flex; gap: 12px; flex-wrap: wrap; font-family: var(--font-sans); font-size: 13px; }
+.radio { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+.radio i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--border-strong); display: grid; place-items: center; }
+.radio.on i::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.check { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12px; }
+.check i { width: 12px; height: 12px; border: 1px solid var(--border-strong); display: grid; place-items: center; font-style: normal; font-size: 11px; color: var(--accent); line-height: 1; }
+.helpband { border-top: 1px solid var(--border-strong); padding: 6px 10px; font-family: var(--font-sans); font-size: 13px; color: var(--text-heading); background: var(--surface-1); min-height: 44px; }
+.notes { max-width: 960px; font-family: var(--font-sans); font-size: 14px; color: var(--text-heading); line-height: 1.45; padding: 0 18px 18px; }
+.notes b { color: var(--text); font-weight: 500; }
+.keys { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+@media (max-width: 700px) { .page { padding: 16px; } .opt { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="win" id="charwin">
+    <div class="title"><div class="close"></div><div class="t">Angel Cross</div><div class="r" id="ttl">6.8 / 20</div></div>
+    <div class="inv">
+      <div class="rail"><div class="on"></div><div></div><div></div><div></div><div></div></div>
+      <div class="cols" id="cols"></div>
+    </div>
+    <div class="foot" id="help">Drag an item. While dragging press R (or roll the wheel) to turn it.</div>
+  </div>
+
+  <div class="win opt">
+    <div class="title"><div class="close"></div><div class="t">Options</div></div>
+    <div class="body">
+      <div class="side"><div class="on">ZeD setup</div><div>Display</div><div>Graphics</div><div>Audio</div><div>Controls</div><div>Gameplay</div><div>Interface</div></div>
+      <div class="panel" id="opts"></div>
+    </div>
+    <div class="helpband" id="ohelp">Select a setting to read what it does.</div>
+  </div>
+</div>
+<div class="notes">
+  <b>Try it.</b> Drag items between the School Bag and your pockets. Press <span class="keys">R</span> while dragging to turn an item.
+  Switch <b>Space rule</b> on the right between "Sizes shown" and "Space counts": the bag gets its fixed squares, the rifle refuses a bag it can't fit, and anything that was already over spills into Overflow.
+  <b>Controller:</b> <span class="keys">arrow keys</span> move the hand item to item (the D-pad); hold <span class="keys">X</span> to pick up, arrows move square by square, <span class="keys">A</span> turns, let go of X to place. <span class="keys">Enter</span> presses Arrange.
+</div>
+
+<script>
+// ---- the data: items with a shape (w x h in squares), weight, condition ----
+const ITEMS = [
+  { id: 1, name: "Hunting Rifle", w: 1, h: 4, wt: 3.0, cond: 80 },
+  { id: 2, name: "Hammer", w: 1, h: 2, wt: 1.0, cond: 100 },
+  { id: 3, name: "Beans", s: "Beans", w: 1, h: 1, wt: 0.4, cond: 100, n: 3 },
+  { id: 4, name: "Wool Jacket", w: 2, h: 2, wt: 1.0, cond: 70 },
+  { id: 5, name: "Water Bottle", w: 1, h: 2, wt: 0.6, cond: 100 },
+  { id: 6, name: "Bandage", s: "Band.", w: 1, h: 1, wt: 0.1, cond: 100, n: 4 },
+  { id: 7, name: "Rifle Ammo", s: "Ammo", w: 1, h: 1, wt: 0.3, cond: 100, n: 30 },
+  { id: 8, name: "First Aid Kit", w: 2, h: 2, wt: 1.2, cond: 100 },
+  { id: 9, name: "Crowbar", w: 1, h: 3, wt: 2.0, cond: 90 },
+  { id: 10, name: "Lighter", s: "Light", w: 1, h: 1, wt: 0.1, cond: 100 },
+  { id: 11, name: "Notebook", s: "Note", w: 1, h: 1, wt: 0.2, cond: 100 },
+];
+const byId = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+const S = {
+  rule: "shown", bagRoom: 1, pockets: 1, nest: 1, overflow: 0, share: true,
+  sizes: true, empties: true, newGo: 0, turnFit: true, nofit: true,
+  focus: 1, held: null, optFocus: 0,
+  cont: [
+    { id: "bag", name: "School Bag", cap: 10, grid: [[5,4],[6,5],[7,6]], items: [1,2,3,4,5,6,7] , place: {} },
+    { id: "pk", name: "Inventory", cap: 20, grid: [[3,2],[4,3],[5,4]], items: [8,9,10,11], place: {} },
+  ],
+};
+const cellPx = () => 46 + 3;
+function dims(c) { return c.id === "pk" ? c.grid[S.pockets] : c.grid[S.bagRoom]; }
+function shape(it) { const r = it.rot; return r ? [it.h, it.w] : [it.w, it.h]; }
+// ---- packing: the same idea the add-on uses in Lua: walk the squares row by row, first gap that fits, then turned ----
+function fits(occ, cols, rows, x, y, w, h) {
+  if (x < 0 || y < 0 || x + w > cols || y + h > rows) return false;
+  for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (occ[j][i]) return false;
+  return true;
+}
+function mark(occ, x, y, w, h, v) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) occ[j][i] = v; }
+function layout(c) {
+  const real = S.rule === "counts";
+  let [cols, rows] = real ? dims(c) : [5, 99];
+  const occ = Array.from({ length: rows }, () => Array(cols).fill(0));
+  const place = {}, over = [];
+  // keep remembered spots first, then fill gaps
+  const order = [...c.items];
+  for (const id of order) { const p = c.place[id]; const it = byId[id];
+    if (p) { const [w,h] = shape(it); if (fits(occ, cols, rows, p.x, p.y, w, h)) { mark(occ, p.x, p.y, w, h, id); place[id] = p; } } }
+  for (const id of order) { if (place[id]) continue; const it = byId[id];
+    let spot = findSpot(occ, cols, rows, it);
+    if (spot) { mark(occ, spot.x, spot.y, ...shape(it), id); place[id] = spot; c.place[id] = spot; }
+    else over.push(id); }
+  let used = 0; for (const id in place) { const [w,h] = shape(byId[id]); used = Math.max(used, place[id].y + h); }
+  return { cols, rows: real ? rows : Math.max(used, 1), place, over, occ };
+}
+function findSpot(occ, cols, rows, it) {
+  for (let pass = 0; pass < (S.turnFit ? 2 : 1); pass++) {
+    if (pass === 1) it.rot = !it.rot;
+    const [w, h] = shape(it);
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (fits(occ, cols, rows, x, y, w, h)) return { x, y };
+    if (pass === 1) it.rot = !it.rot;
+  }
+  return null;
+}
+function wouldFitReal(c, it) { // for the Sizes shown mode's quiet mark: would it fit if space counted?
+  const [cols, rows] = dims(c); const occ = Array.from({ length: rows }, () => Array(cols).fill(0));
+  for (const id of c.items) { if (id === it.id) continue; const o = byId[id]; const s = findSpot(occ, cols, rows, o); if (s) mark(occ, s.x, s.y, ...shape(o), 1); }
+  return !!findSpot(occ, cols, rows, it);
+}
+function weight(c) { return c.items.reduce((a, id) => a + byId[id].wt * (byId[id].n && byId[id].n > 1 && byId[id].name !== "Rifle Ammo" ? 1 : 1), 0); }
+let L = {};
+function render() {
+  const cols = document.getElementById("cols"); cols.innerHTML = "";
+  const real = S.rule === "counts";
+  let total = 0;
+  for (const c of S.cont) {
+    const lay = L[c.id] = layout(c);
+    total += weight(c);
+    const col = document.createElement("div"); col.className = "col " + (real ? "real" : "look");
+    const [gc, gr] = dims(c);
+    col.innerHTML = `<div class="head"><div class="nm">${c.name}</div>
+      <div class="icobtn"></div><div class="icobtn on"><i></i></div>
+      <div class="wt"><b>${weight(c).toFixed(1)}/${c.cap}</b><br><span class="sp">${real ? usedSq(lay) + " / " + gc * gr + " squares" : c.items.length + " items"}</span></div></div>`;
+    const gw = document.createElement("div"); gw.className = "gridwrap" + (S.held ? " pad" : "");
+    const g = document.createElement("div"); g.className = "grid"; g.dataset.c = c.id;
+    const cp = cellPx();
+    g.style.width = (lay.cols * cp - 3) + "px"; g.style.height = (lay.rows * cp - 3) + "px";
+    if (real && S.empties || (!real && S.empties && false)) for (let y = 0; y < lay.rows; y++) for (let x = 0; x < lay.cols; x++) {
+      const q = document.createElement("div"); q.className = "sq"; q.style.left = x * cp + "px"; q.style.top = y * cp + "px"; g.appendChild(q); }
+    for (const id in lay.place) g.appendChild(tile(byId[id], lay.place[id], c));
+    const gh = document.createElement("div"); gh.className = "ghost"; gh.id = "ghost-" + c.id; g.appendChild(gh);
+    gw.appendChild(g); col.appendChild(gw);
+    const ov = document.createElement("div"); ov.className = "over";
+    if (lay.over.length) { ov.style.display = "block";
+      ov.innerHTML = `<div class="h">Overflow: no room in ${c.name}. Move these out; nothing new goes in until then.</div>`;
+      const row = document.createElement("div"); row.className = "row"; let x = 0;
+      for (const id of lay.over) { const it = byId[id]; const t = tile(it, { x, y: 0 }, c, true); row.appendChild(t); x += 1; }
+      ov.appendChild(row); }
+    col.appendChild(ov);
+    const band = document.createElement("div"); band.className = "band";
+    band.innerHTML = `<button class="btn">Take all</button><button class="btn default" data-arr="${c.id}"><span class="g">Y</span>Arrange</button>`;
+    band.querySelector("[data-arr]").onclick = () => arrange(c);
+    col.appendChild(band);
+    cols.appendChild(col);
+  }
+  document.getElementById("ttl").textContent = total.toFixed(1) + " / 20";
+  renderOpts();
+}
+function usedSq(lay) { let n = 0; for (const id in lay.place) { const [w,h] = shape(byId[id]); n += w * h; } return n; }
+function tile(it, p, c, inOver) {
+  const [w, h] = S.sizes ? shape(it) : [1, 1]; const small = w * h === 1;
+  const cp = cellPx(), t = document.createElement("div");
+  t.className = "item" + (h > w && w === 1 ? " tall" : "") + (S.focus === it.id ? " sel" : "") + (S.rule === "shown" && S.nofit && !wouldFitReal(c, it) ? " nofit" : "");
+  t.style.left = p.x * cp + "px"; t.style.top = p.y * cp + "px";
+  t.style.width = (w * cp - 3) + "px"; t.style.height = (h * cp - 3) + "px";
+  t.style.setProperty("--cond", it.cond + "%");
+  t.innerHTML = `<div class="nf"></div><div class="w">${(it.wt * (it.n && it.name !== "Rifle Ammo" ? it.n : 1)).toFixed(1)}</div>
+    <div class="pic"><span>${small && it.s ? it.s : it.name}</span></div>${it.n ? `<div class="n">(${it.n})</div>` : ""}<div class="c"></div>`;
+  if (S.focus === it.id) { const hd = document.createElement("div"); hd.className = "hand"; t.appendChild(hd); t.parentElement; }
+  t.onmousedown = e => startDrag(e, it, c);
+  t.onmouseenter = () => help(`${it.name}: ${shape(it).join(" x ")} squares, ${it.wt.toFixed(1)} weight.` + (t.classList.contains("nofit") ? " Would not fit if space counted." : ""));
+  return t;
+}
+function help(s, warn) { const h = document.getElementById("help"); h.textContent = s; h.className = "foot" + (warn ? " warn" : ""); }
+// ---- dragging (mouse) ----
+let D = null;
+function startDrag(e, it, c) {
+  e.preventDefault(); S.focus = it.id;
+  D = { it, from: c, el: e.currentTarget }; D.el.classList.add("drag");
+  document.onmousemove = moveDrag; document.onmouseup = endDrag;
+  window.onwheel = ev => { if (D) { ev.preventDefault(); turn(); } };
+  moveDrag(e);
+}
+function turn() { if (!D) return; D.it.rot = !D.it.rot;  moveDrag(D.last); }
+function target(e) {
+  for (const g of document.querySelectorAll(".grid")) {
+    const r = g.getBoundingClientRect(); const c = S.cont.find(k => k.id === g.dataset.c);
+    if (e.clientX >= r.left - 20 && e.clientX < r.right + 20 && e.clientY >= r.top - 20 && e.clientY < r.bottom + 60) {
+      const cp = cellPx(); const [w, h] = shape(D.it);
+      const x = Math.round((e.clientX - r.left) / cp - w / 2), y = Math.round((e.clientY - r.top) / cp - h / 2);
+      return { g, c, x, y, w, h };
+    }
+  }
+  return null;
+}
+function canDrop(t, it) {
+  const real = S.rule === "counts";
+  if (t.c !== D.from && weight(t.c) + it.wt > t.c.cap) return { ok: false, why: `Too heavy for ${t.c.name}.` };
+  if (L[t.c.id].over.length && t.c !== D.from && real) return { ok: false, why: `${t.c.name} has Overflow: sort it first.` };
+  const lay = L[t.c.id]; const occ = lay.occ.map(r => r.map(v => v === it.id ? 0 : v));
+  const rows = real ? lay.rows : Math.max(lay.rows + 4, 8);
+  while (occ.length < rows) occ.push(Array(lay.cols).fill(0));
+  if (fits(occ, lay.cols, rows, t.x, t.y, t.w, t.h)) return { ok: true };
+  return { ok: false, why: real ? `No room there for ${it.name} (needs ${t.w} x ${t.h}).` : `Something is in the way.` };
+}
+function moveDrag(e) {
+  if (!D || !e) return; D.last = e;
+  document.querySelectorAll(".ghost").forEach(g => g.style.display = "none");
+  const t = target(e); if (!t) return;
+  const gh = document.getElementById("ghost-" + t.c.id), cp = cellPx(), r = canDrop(t, D.it);
+  Object.assign(gh.style, { display: "block", left: t.x * cp + "px", top: t.y * cp + "px", width: (t.w * cp - 3) + "px", height: (t.h * cp - 3) + "px" });
+  gh.className = "ghost" + (r.ok ? "" : " bad");
+  help(r.ok ? `Drop ${D.it.name} here. R or the wheel turns it.` : r.why, !r.ok);
+}
+function endDrag(e) {
+  document.onmousemove = document.onmouseup = null; window.onwheel = null;
+  const t = target(e); const it = D.it;
+  if (t) { const r = canDrop(t, it);
+    if (r.ok) { D.from.items = D.from.items.filter(i => i !== it.id); delete D.from.place[it.id];
+      t.c.items.push(it.id); t.c.place[it.id] = { x: t.x, y: t.y }; help(`${it.name} placed.`); }
+    else help(r.why, true); }
+  D = null; render();
+}
+document.addEventListener("keydown", e => {
+  if ((e.key === "r" || e.key === "R") && D) { turn(); return; }
+  padKey(e);
+});
+document.addEventListener("keyup", e => { if (e.key === "x" || e.key === "X") padRelease(); });
+function arrange(c) { // biggest first, row by row: the add-on's Arrange
+  c.place = {}; c.items.sort((a, b) => { const A = byId[a], B = byId[b]; return B.w * B.h - A.w * A.h; });
+  help(`${c.name} arranged: biggest first.`); render();
+}
+// ---- controller (simulated with keys) ----
+function allTiles() { const out = []; for (const c of S.cont) for (const id in L[c.id].place) { const p = L[c.id].place[id]; out.push({ id: +id, c, p }); } return out; }
+function padKey(e) {
+  const dirs = { ArrowUp: [0,-1], ArrowDown: [0,1], ArrowLeft: [-1,0], ArrowRight: [1,0] };
+  if (e.key === "Enter") { const c = S.cont.find(k => k.items.includes(S.focus)) || S.cont[0]; arrange(c); return; }
+  if ((e.key === "x" || e.key === "X") && !S.held && !e.repeat) {
+    const t = allTiles().find(t => t.id === S.focus); if (!t) return;
+    S.held = { id: t.id, from: t.c, c: t.c, x: t.p.x, y: t.p.y }; help("Holding: the D-pad moves it square by square, A turns it, let go of X to place."); padGhost(); return; }
+  if ((e.key === "a" || e.key === "A") && S.held) { byId[S.held.id].rot = !byId[S.held.id].rot; padGhost(); return; }
+  if (!dirs[e.key]) return; e.preventDefault();
+  const [dx, dy] = dirs[e.key];
+  if (S.held) { S.held.x += dx; S.held.y += dy;
+    const lay = L[S.held.c.id];
+    if (S.held.x >= lay.cols && S.held.c === S.cont[0]) { S.held.c = S.cont[1]; S.held.x = 0; }
+    else if (S.held.x < 0 && S.held.c === S.cont[1]) { S.held.c = S.cont[0]; S.held.x = L.bag.cols - 1; }
+    padGhost(); return; }
+  // item to item: nearest tile in that direction (ZeD's cone pick)
+  const tiles = allTiles(); const cur = tiles.find(t => t.id === S.focus); if (!cur) { S.focus = tiles[0].id; render(); return; }
+  const centre = t => { const r = document.querySelector(`.grid[data-c="${t.c.id}"]`).getBoundingClientRect(); const [w,h] = shape(byId[t.id]);
+    return [r.left + (t.p.x + w / 2) * cellPx(), r.top + (t.p.y + h / 2) * cellPx()]; };
+  const [cx, cy] = centre(cur); let best = null, bd = 1e9;
+  for (const t of tiles) { if (t.id === cur.id) continue; const [x, y] = centre(t); const vx = x - cx, vy = y - cy;
+    const along = vx * dx + vy * dy; if (along <= 4) continue; const side = Math.abs(vx * dy - vy * dx); const d = along + side * 2;
+    if (d < bd) { bd = d; best = t; } }
+  if (best) { S.focus = best.id; render(); const it = byId[best.id]; help(`${it.name}: ${shape(it).join(" x ")} squares.`); }
+}
+function padGhost() {
+  render(); const it = byId[S.held.id]; const [w, h] = shape(it);
+  D = { it, from: S.held.from, el: document.createElement("div") };
+  const t = { c: S.held.c, x: S.held.x, y: S.held.y, w, h }; const r = canDrop(t, it); D = null;
+  const gh = document.getElementById("ghost-" + t.c.id), cp = cellPx();
+  Object.assign(gh.style, { display: "block", left: t.x * cp + "px", top: t.y * cp + "px", width: (w * cp - 3) + "px", height: (h * cp - 3) + "px" });
+  gh.className = "ghost" + (r.ok ? "" : " bad"); S.held.ok = r.ok;
+  help(r.ok ? `Let go of X to place ${it.name}. A turns it.` : r.why, !r.ok);
+}
+function padRelease() {
+  if (!S.held) return; const h = S.held, it = byId[h.id]; S.held = null;
+  if (h.ok) { h.from.items = h.from.items.filter(i => i !== it.id); delete h.from.place[it.id]; h.c.items.push(it.id); h.c.place[it.id] = { x: h.x, y: h.y }; help(`${it.name} placed.`); }
+  else help(`${it.name} stays where it was.`, false);
+  render();
+}
+// ---- the options group (ZeD setup) ----
+const OPTS = [
+  { sec: "Multi-slot inventory: for this world" },
+  { k: "rule", l: "Space rule", ch: ["Sizes shown", "Space counts"], v: ["shown", "counts"], world: true,
+    u: "Sizes shown: items draw at their size, weight still decides. Space counts: every bag has fixed squares and things must fit." },
+  { k: "bagRoom", l: "Bag room", ch: ["Tight", "Standard", "Roomy"], v: [0,1,2], world: true, u: "How many squares a bag gets for its capacity." },
+  { k: "pockets", l: "Pockets", ch: ["3 x 2", "4 x 3", "5 x 4"], v: [0,1,2], world: true, u: "Your own inventory, without a bag." },
+  { k: "nest", l: "Bags in bags", ch: ["At their own size", "Not allowed"], v: [0,1], world: true, u: "A bag takes as many squares as its own grid: a 4 x 3 bag needs a 4 x 3 space. A bigger bag never goes in a smaller one." },
+  { k: "overflow", l: "When it doesn't fit", ch: ["Hold in Overflow", "Drop on the floor"], v: [0,1], world: true, u: "Things that arrive without room: kept in a strip under the grid, or dropped at your feet." },
+  { k: "share", l: "Small things share a square", check: true, world: true, u: "Ammo, nails, pills and the like stack in one square up to a count." },
+  { sec: "Multi-slot inventory: for you" },
+  { k: "sizes", l: "Item sizes in the grid", check: true, u: "Off: every item takes one square, as in ZeD alone." },
+  { k: "empties", l: "Show empty squares", check: true, u: "The bag's free squares as faint outlines (with Space counts)." },
+  { k: "newGo", l: "New items go", ch: ["First gap", "End of the grid"], v: [0,1], u: "Where an item lands when you didn't choose a square." },
+  { k: "turnFit", l: "Turn items to fit", check: true, u: "Placing by itself may turn an item a quarter when that is the only way it fits." },
+  { k: "nofit", l: "Would-not-fit mark", check: true, u: "With Sizes shown: a small mark on items that would not fit if space counted." },
+];
+function renderOpts() {
+  const p = document.getElementById("opts"); p.innerHTML = "";
+  OPTS.forEach((o, i) => {
+    if (o.sec) { const s = document.createElement("div"); s.className = "sec"; s.textContent = o.sec; p.appendChild(s); return; }
+    const r = document.createElement("div"); r.className = "orow" + (S.optFocus === i ? " focus" : "");
+    r.innerHTML = `<div class="l">${o.l}</div>`;
+    if (o.check) { const c = document.createElement("div"); c.className = "check"; c.innerHTML = `<i>${S[o.k] ? "&#10005;" : ""}</i>${S[o.k] ? "On" : "Off"}`;
+      c.onclick = () => { S[o.k] = !S[o.k]; S.optFocus = i; render(); showHelp(o); }; r.appendChild(c); }
+    else { const rs = document.createElement("div"); rs.className = "radios";
+      o.ch.forEach((label, j) => { const b = document.createElement("div"); b.className = "radio" + (S[o.k] === o.v[j] ? " on" : "");
+        b.innerHTML = `<i></i>${label}`; b.onclick = () => { S[o.k] = o.v[j]; S.optFocus = i; if (o.k === "rule") { S.empties = o.v[j] === "counts"; } render(); showHelp(o); }; rs.appendChild(b); });
+      r.appendChild(rs); }
+    r.onmouseenter = () => showHelp(o);
+    p.appendChild(r);
+  });
+}
+function showHelp(o) { document.getElementById("ohelp").textContent = o.u + (o.world ? " A world setting: the host decides it." : ""); }
+render();
+</script>
+</body>
+</html>
