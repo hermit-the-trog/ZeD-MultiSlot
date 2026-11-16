@@ -1,7 +1,10 @@
 name=ZeD Multi-Slot
 id=ZeDMultiSlot
 require=\ZeD_UI
-description=An add-on for ZeD-GUI. In ZeD's grid view bigger items take more squares. Choose Sizes shown (weight still decides, as in the game) or Space counts (every bag has fixed squares and things must fit). Turn items, arrange a bag, bags in bags at their own size. Mouse, keyboard and controller. Its options are in ZeD setup. Not for use with Inventory Tetris.
-modversion=0.1.0-dev
+description=An add-on for ZeD-GUI. In ZeD's grid view bigger items take more squares. Choose Sizes shown (weight still decides, as in the game) or Space counts (every bag has fixed squares and things must fit). Turn items, arrange a bag, bags in bags at their own size. Mouse, keyboard and controller. Its options are in ZeD setup. Not for use with Inventory Tetris. Needs ZeD-GUI 0.3.0-beta17 or later.
+modversion=1.0.0
 versionMin=42.17.0
 author=Hermit the Trog
+url=
+poster=poster.png
+icon=icon.png
