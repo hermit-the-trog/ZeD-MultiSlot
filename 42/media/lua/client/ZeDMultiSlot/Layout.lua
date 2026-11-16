@@ -111,20 +111,36 @@ function L.layout(ctx)
             if now - spot.at < 30000 then memory[pk] = spot else wait[pk] = nil end   -- (a move that never came: forgotten)
         end
     end
+    local arranging = L.arrangeNext[ctx.key] == true
     local res = Pack.place(pieces, {
         cols = cols, rows = rows, memory = memory,
         turnFit = O.turnToFit(), toEnd = O.newToEnd(),
-        arrange = L.arrangeNext[ctx.key] == true,
+        arrange = arranging,
     })
     L.arrangeNext[ctx.key] = nil
 
     -- Remember where everything is now. Rebuilt from scratch, so things that
     -- left the container are forgotten (the memory never grows without end).
+    --
+    -- One exception: a column that got narrower. Without Space counts the grid
+    -- is as wide as the column, and opening an item card or a second bag makes
+    -- the column narrower. A thing remembered further right than the new width
+    -- can't sit there for now, so it is drawn in a gap; but its old spot is
+    -- what gets remembered, so it goes back when the column is wide again.
+    -- (The director, Nov 16: "make it remember placements when the column
+    -- narrows".) Arrange is the one way to forget on purpose.
     if memory then
         local fresh = {}
         for _, pl in ipairs(res.placed) do
-            fresh[pl.piece.key] = { x = pl.x, y = pl.y, r = pl.turned or nil }
-            if wait then wait[pl.piece.key] = nil end        -- it arrived: no longer waiting
+            local key = pl.piece.key
+            local old = memory[key]
+            local oldW = old and (Pack.shape(pl.piece, old.r))
+            if old and not limited and not arranging and old.x + oldW > cols then
+                fresh[key] = old                                     -- off this narrower grid: keep the old spot
+            else
+                fresh[key] = { x = pl.x, y = pl.y, r = pl.turned or nil }
+            end
+            if wait then wait[key] = nil end        -- it arrived: no longer waiting
         end
         player:getModData().ZMS_Places[ctx.key] = fresh
     end
