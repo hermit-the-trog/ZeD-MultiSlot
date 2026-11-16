@@ -121,6 +121,8 @@ function A.register()
     if A._done then return end
     A._done = true
     if ZeD and ZeD.ItemRules and ZeD.ItemRules.register then
+        -- dest is nil when a thing is dropped on the ground from a list (Rule.check lets that go).
+        -- ZeD counts only an explicit false as a refusal, and shows its reason in a notice.
         ZeD.ItemRules.register(C.MOD_ID, {
             canPut = function(item, dest, player, src) return Rule.check(item, dest, player) end,
         })

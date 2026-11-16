@@ -97,13 +97,22 @@ ZeD.GridLayout.register("ZeDMultiSlot", {
 return {
     cells = { { item = rep, items = { ... }, x = 0, y = 0, w = 2, h = 3 }, ... },
     cols = 5, rows = 5, fixed = true,                  -- a fixed grid, empty squares drawn
+    flat = true,                                       -- one grid, even when sorted by category
     overflow = { ... }, overflowText = "...",          -- a strip under the grid
     aside = { ... }, asideText = "...",                -- a strip above it (worn and held)
     headLine = "15 / 25 squares",
 }
 ```
 
-Return `nil` and ZeD draws that column exactly as it does without you. ZeD calls `layout` only when the column's contents change (or you call `ZeD.GridLayout.dirty(inv)`), never every frame, so the work in it is cheap enough.
+Return `nil` and ZeD draws that column exactly as it does without you. ZeD calls `layout` when the column's list is rebuilt (about once a second, and after a drop, a resize, a text-size change) or when you call `ZeD.GridLayout.dirty(inv)`, never every frame.
+
+Things worth knowing, from ZeD's own header (`42/media/lua/client/ZeD/GridLayout.lua` in ZeD, the reference):
+
+- `flat = true` matters. Without it, a player who sorts by category gets a grid per category that ZeD packs itself, and the drag ghost and the controller's place mode only work in a single grid.
+- A cell with no `x`/`y` goes in the first free square that fits; a listed item in no cell gets a square of its own. You can't lose an item by forgetting it.
+- Check the version before you register: `(ZeD.GridLayout.VERSION or 0) >= 1`.
+- Every provider call is guarded by ZeD: an error in yours is logged once and ZeD falls back to its own grid.
+- R turns a dragged item, but the game also hears R (Reload, by default). The wheel and the menu's Turn don't have that problem.
 
 Everything else (the drawing, the hover, selection, the item card, the controller moving from cell to cell, the drag ghost) is ZeD's. You answer questions; ZeD does the UI. That is why an add-on looks and works like ZeD without a line of drawing code (except one small mark in `decorate`).
 
@@ -143,13 +152,17 @@ local sizes = opts:addComboBox("sizes", getText("UI_ZMS_Opt_Sizes"), getText("UI
 sizes:addItem(getText("UI_Off"), false)   -- item 1 Off
 sizes:addItem(getText("UI_On"), true)     -- item 2 On (ZeD's checkbox reads them so)
 
-ZeD.Options.addGroup {
-    owner = "ZeDMultiSlot",
-    title = "UI_ZMS_Options_Group",
-    after = "UI_ZeD_Options_ZedWindows",
-    rows  = { { "sizes", "onoff" }, { "newGo", "radio" } },
-}
+if ZeD and ZeD.Options and (ZeD.Options.VERSION or 0) >= 1 then
+    ZeD.Options.addGroup {
+        owner = "ZeDMultiSlot",
+        title = "UI_ZMS_Options_Group",
+        after = "UI_ZeD_Options_ZedWindows",
+        rows  = { { "sizes", "onoff", default = 2 }, { "newGo", "radio", default = 1 } },
+    }
+end
 ```
+
+`default` is the item Reset to defaults goes back to. `needs` / `needsNot` name another of your own options (the row dims while it's off / on). The full row shape is in ZeD's `42/media/lua/shared/ZeD/AddonOptions.lua` header. The call answers `true` when ZeD took the group.
 
 A combo box is saved as its item's position. Never insert or reorder items once you ship; only add at the end.
 

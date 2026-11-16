@@ -159,6 +159,11 @@ function L.layout(ctx)
         cells = cells,
         cols = cols,
         rows = limited and rows or nil,
+        -- flat: one grid for the whole container, even when the player sorts by
+        -- category (a bag is one space). Without it ZeD would make a grid per
+        -- category and pack it itself, and the drag ghost and the controller's
+        -- place mode only work in a single grid.
+        flat = true,
         fixed = limited and O.showEmpty(),
         overflow = (#res.over > 0) and strip(res.over) or nil,
         overflowText = getText("UI_ZMS_Overflow", name),
@@ -260,8 +265,9 @@ end
 -- hook, the add-on does nothing at all instead of breaking the game.
 -- ============================================================================
 function L.register()
+    -- VERSION is ZeD's promise about the hook's shape: 1 is the one this add-on was written for.
     local GL = ZeD and ZeD.GridLayout
-    if not (GL and GL.register) then
+    if not (GL and GL.register and (GL.VERSION or 0) >= 1) then
         print("[ZeD Multi-Slot] this ZeD-GUI has no grid hook (ZeD.GridLayout): the add-on stays off. Update ZeD-GUI.")
         return
     end

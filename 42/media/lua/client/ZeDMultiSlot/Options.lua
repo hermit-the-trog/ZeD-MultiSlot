@@ -69,24 +69,26 @@ end
 -- (G.ZED_GROUPS in ZeD's ZeD_MainMenuOptionGroups.lua):
 --   { option id, style }   style: "onoff" a checkbox, "radio" radio buttons,
 --                          nil a pop-up menu
---   needs = id             the row dims while that switch is off,
+--   needs = id             the row dims while that switch (one of OURS) is off,
 --   needsWhy = key         with this line saying why
+--   default = item         the item ZeD's Reset to defaults goes back to (2 = On)
+-- The full row shape is in ZeD's shared/ZeD/AddonOptions.lua header.
 -- ----------------------------------------------------------------------------
 local function addToZeD()
-    if O._inZeD or not (ZeD and ZeD.Options and ZeD.Options.addGroup) then return end
-    O._inZeD = true
-    ZeD.Options.addGroup {
+    -- ZeD.Options.VERSION is ZeD's promise about this call's shape (1: the one used here)
+    if O._inZeD or not (ZeD and ZeD.Options and ZeD.Options.addGroup and (ZeD.Options.VERSION or 0) >= 1) then return end
+    O._inZeD = ZeD.Options.addGroup {
         owner = ZMS.Config.MOD_ID,
         title = "UI_ZMS_Options_Group",
         after = "UI_ZeD_Options_ZedWindows",          -- next to ZeD's own inventory options
         rows  = {
-            { "sizes", "onoff" },
-            { "showEmpty", "onoff" },
-            { "newGo", "radio" },
-            { "turnFit", "onoff" },
-            { "noFitMark", "onoff", needs = "sizes", needsWhy = "UI_ZMS_Opt_NeedsSizes" },
+            { "sizes", "onoff", default = 2 },
+            { "showEmpty", "onoff", default = 2 },
+            { "newGo", "radio", default = 1 },
+            { "turnFit", "onoff", default = 2 },
+            { "noFitMark", "onoff", default = 2, needs = "sizes", needsWhy = "UI_ZMS_Opt_NeedsSizes" },
         },
-    }
+    } == true                                          -- (addGroup answers true when ZeD took the group)
 end
 addToZeD()                          -- ZeD loads first (mod.info requires it), so normally now
 Events.OnGameBoot.Add(addToZeD)     -- and once more after every mod has loaded, in case
