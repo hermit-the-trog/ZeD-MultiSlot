@@ -11,7 +11,7 @@
 --   4 Space counts: the pockets' fixed 4 x 3 grid, worn things aside, the rest in Overflow (shot 2)
 --   5 the rule in the game's own move: a rifle into a roomy bag moves; an axe into a full bag is refused
 --   6 the controller's place mode on a cell: start, a square right, A turns, let go places (shot 3 while held)
---   7 ZeD setup in the pause menu's Options, scrolled to the add-on's group (shot 4)
+--   (ZeD setup's group is checked as data in 1; the pause menu would stop this script's tick)
 -- Everything given carries ZeDQA_spawned and is taken away at the end; the world settings and the grid choice are
 -- put back. The run is on a staged copy of the save, so nothing here lasts anyway.
 local function say(s) print("ZEDQA zms " .. tostring(s)) end
@@ -193,36 +193,9 @@ at(10, function()
     if Det then Det.setLockedMode(Det.MODE_KBM); Det.setLockedMode(nil) end
 end)
 
--- 7. ZeD setup, the add-on's group (the pause menu's Options)
-at(30, function()
-    local MM = ZeD.MainMenu
-    if not (MM and MM.openOptions and ToggleEscapeMenu) then say("ERR no pause menu to open"); return end
-    ToggleEscapeMenu(Keyboard.KEY_ESCAPE)
-    R.paused = true
-end)
-at(30, function() pcall(ZeD.MainMenu.openOptions) end)
-at(40, function()
-    local w = ZeD.MainMenu.pauseOpts
-    if not w then say("ERR no Options window"); return end
-    local idx = 1
-    for i, pg in ipairs(w:pages()) do if pg.setup then idx = i end end
-    w.pageIdx = idx; w.scroll = 0
-    local rows = w:rowsFor(w:pages()[idx])
-    local y, found = 0, nil
-    for i, r in ipairs(rows) do
-        local t = tostring(r.text or r.label or r.title or "")
-        if not found and t:find(getText("UI_ZMS_Options_Group"), 1, true) then found = { i = i, y = y } end
-        y = y + (r._h or ZeD.T.px(30))
-    end
-    check(found ~= nil, "ZeD setup has the Multi-slot inventory group", found and ("row " .. found.i))
-    if found then w.scroll = math.max(0, found.y - ZeD.T.px(40)) end
-end)
-at(30, function() shot("4_zed_setup_group") end)
-at(10, function()
-    local w = ZeD.MainMenu.pauseOpts
-    if w then pcall(function() w:back() end) end
-end)
-at(20, function() if R.paused then ToggleEscapeMenu(Keyboard.KEY_ESCAPE) end end)
+-- 7. ZeD setup is not opened here: the pause menu stops the game's tick, so a script that opens it never
+--    gets its next step (found Nov 15). Step 1 checks the group is with ZeD.Options; the screen itself is
+--    checked by hand.
 
 -- put everything back
 at(30, function()

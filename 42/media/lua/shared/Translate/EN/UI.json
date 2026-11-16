@@ -8,7 +8,7 @@
     "UI_ZMS_SomethingThere": "Something is in the way",
     "UI_ZMS_OffGrid": "Past the edge of the grid",
     "UI_ZMS_TooHeavy": "Too heavy for %1",
-    "UI_ZMS_Overflow": "Overflow: no room in %1. Move these out; nothing new goes in until then.",
+    "UI_ZMS_Overflow": "No room: move these out",
     "UI_ZMS_Aside": "Worn and held: no squares",
     "UI_ZMS_Squares": "%1 / %2 squares",
     "UI_ZMS_Turn": "Turn",

@@ -166,7 +166,7 @@ function L.layout(ctx)
         flat = true,
         fixed = limited and O.showEmpty(),
         overflow = (#res.over > 0) and strip(res.over) or nil,
-        overflowText = getText("UI_ZMS_Overflow", name),
+        overflowText = getText("UI_ZMS_Overflow"),   -- (short: it is a heading over a narrow column; the help line and the over-the-head note say more)
         aside = (#aside > 0) and strip(aside) or nil,
         asideText = getText("UI_ZMS_Aside"),
         headLine = limited and getText("UI_ZMS_Squares", tostring(used), tostring(cols * rows)) or nil,
