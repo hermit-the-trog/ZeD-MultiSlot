@@ -1,7 +1,7 @@
 -- ZeD-MultiSlot/tests/qa/zedqa_multislot.lua  (Nov 15 2026): ZeD Multi-Slot in game. grep "ZEDQA zms".
 -- Run by ZeD-UI's QA runner (tests/qa/multislot.txt) on a staged copy of the ZeD-QA save, with a ZeD that has the
--- add-on hooks (branch addon-hooks) and this add-on active:
---   pwsh -File <ZeD-UI>\ZeDUI\tools\qa\stage_branch_run.ps1 -ZedDir <the addon-hooks worktree>
+-- add-on hooks (ZeD main from beta 17 on) and this add-on active:
+--   pwsh -File <ZeD-UI>\ZeDUI\tools\qa\stage_branch_run.ps1 -ZedDir <a ZeD-UI checkout with the hooks>
 --        -ExtraMod "$env:USERPROFILE\Zomboid\ZeD-MultiSlot" -ExtraId ZeDMultiSlot
 --        -Manifest "$env:USERPROFILE\Zomboid\ZeD-MultiSlot\tests\qa\multislot.txt" -Report multislot
 -- What it checks (PASS / FAIL lines) and shows (Screenshots/zqa_zms_*.png):
