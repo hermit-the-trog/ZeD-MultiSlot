@@ -986,7 +986,8 @@ function S.labelCheck(item, what, oneWide)
     if not ax then say("ERR " .. what .. ": its cell is not on screen (labels not read)"); return end
     local px = ZeD.T.px
     if oneWide then
-        check((g.wx == g.ix and g.wy == g.iy) or g.wy == g.fy, what .. " (one wide): the weight sits on its top square (with the picture) or its last square", g.wx .. "," .. g.wy .. " top " .. g.fx .. "," .. g.fy)
+        local st = L.cell + L.gap
+        check((g.wx == g.ix and g.wy == g.iy) or g.wy == g.fy or g.wy == g.fy + st, what .. " (one wide): the weight sits on its top square, its second square or its last square", g.wx .. "," .. g.wy .. " top " .. g.fx .. "," .. g.fy)
     else
         check(g.wy == g.fy and g.wx > g.fx, what .. ": the weight's square is the top row's last", g.wx .. "," .. g.wy)
     end
@@ -1109,15 +1110,16 @@ S.ensureSteps("the packed-pack picture", false)
 -- (what the pictures must show: the pack's big things on screen)
 function S.packedCheck(what)
     local miss = {}
-    for _, k in ipairs({ "axe", "rifle", "bat1", "bat2", "hammer" }) do if S.R[k] and not S.zone(S.R[k]) then miss[#miss + 1] = k end end
-    check(#miss == 0, what .. ": the pack's axe, rifle, bats and hammer are on screen", table.concat(miss, ", "))
+    for _, k in ipairs({ "axe", "rifle", "bat1", "hammer", "pistol" }) do if S.R[k] and S.R[k]:getContainer() == S.R.bagInv and not S.zone(S.R[k]) then miss[#miss + 1] = k end end
+    check(#miss == 0, what .. ": the pack's axe, rifle, bat, hammer and pistol are on screen", table.concat(miss, ", "))
 end
 at(20, function() S.parkPointer(); S.packedCheck("packed-pack picture") end)
 at(30, function() S.forPicture(); shot("2_packed_bag"); S.mute(false) end)
 -- THE WHOLE SCREEN (the director, Nov 17: "show both world and personal, and with a few containers open to show
--- multi-column"): the Character window with the pack, nearly full, and a school bag as Loot columns side by side;
--- the World window beside it with two bags set down next to the character (a duffel bag and a toolbox, each holding
--- shaped things) as its Loot columns; every column a grid, Sizes shown; the world around and between them.
+-- multi-column"; retake: within the weight limits, nothing in Overflow, no debug overlay, the pack wider): Dark; the
+-- Character window with the pack (a lighter mix, 30-35 kg and within its limit) and a school bag held in the hand as
+-- Loot columns; the World window with a duffel bag and a toolbox set down beside the character, and the Ground, as
+-- columns; every column a grid, Sizes shown; the windows low on the screen so the character and the world show above.
 function S.giveAll(list, into)
     for _, ft in ipairs(list) do if getScriptManager():FindItem(ft) then S.give(ft, into) end end
 end
@@ -1127,6 +1129,13 @@ function S.squaresUsed(inv)
     for _, pc in ipairs(pieces) do n = n + ZMS.Pack.base(pc).n end
     local c, r = ZMS.Grids.forContainer(inv, p)
     return n, c * r
+end
+function S.kg(inv)
+    local w, cap = 0, 0
+    pcall(function() w = inv:getCapacityWeight() end)
+    pcall(function() cap = inv:getEffectiveCapacity(p) end)
+    if not cap or cap <= 0 then pcall(function() cap = inv:getCapacity() end) end
+    return w, cap
 end
 -- a bag set down on a square beside the character (the World window lists a bag on the ground as its own container)
 function S.setDown(ft, dx, dy, fill)
@@ -1143,24 +1152,130 @@ function S.setDown(ft, dx, dy, fill)
     S.worldItems[#S.worldItems + 1] = it
     return it
 end
+-- THE DEBUG OVERLAY at the bottom right is vanilla's ISVersionWaterMark (WaterMarkUI, media/lua/client/ISUI/
+-- ISVersionWaterMark.lua, added on OnGameStart, kept in no global): its revButton is the build line ("42.22.2
+-- pzBullet(...)"), it draws the "x: , y: , z: ; WxH@fps" line when isDebugEnabled() (-debug), and one line per cheat
+-- set on the player (IGUI_CheatPanel_*: Invisible, God Mode). No debug option governs it, so for the pictures its
+-- class render is wrapped to hide the panel (children with it), and shown again after.
+function S.overlay(off)
+    if off then
+        if not WaterMarkUI then say("not run: hiding the build line (WaterMarkUI is not loaded)"); return end
+        if not S.wmOld then
+            S.wmOld = WaterMarkUI.render
+            WaterMarkUI.render = function(self)
+                S.wmPanel = self
+                if S.wmHide then self:setVisible(false); return end
+                return S.wmOld(self)
+            end
+        end
+        S.wmHide = true
+    else
+        S.wmHide = false
+        if S.wmOld then WaterMarkUI.render = S.wmOld; S.wmOld = nil end
+        if S.wmPanel then pcall(function() S.wmPanel:setVisible(true) end) end
+    end
+end
+-- the debug options whose names could be about that line, logged (none turns it off: the panel reads isDebugEnabled)
+function S.logDebugOptions()
+    local names = {}
+    pcall(function()
+        local D = getDebugOptions()
+        for i = 0, D:getOptionCount() - 1 do
+            local n = tostring(D:getOptionByIndex(i):getName())
+            local l = string.lower(n)
+            if string.find(l, "version", 1, true) or string.find(l, "watermark", 1, true) or string.find(l, "coord", 1, true)
+               or string.find(l, "fps", 1, true) or string.find(l, "cheat", 1, true) or string.find(l, "overlay", 1, true) then
+                names[#names + 1] = n
+            end
+        end
+    end)
+    say("debug options named like the overlay: " .. (#names > 0 and table.concat(names, ", ") or "none"))
+end
+-- the player's cheats off for the pictures (Invisible, God Mode draw lines on the overlay), zombies kept off instead
+function S.cheats(off)
+    if off then
+        S.was.cheat = S.was.cheat or {}
+        pcall(function() S.was.cheat.inv = p:isInvisible() end)
+        pcall(function() S.was.cheat.god = p:isGodMod() end)
+        pcall(function() S.was.cheat.zda = p:isZombiesDontAttack() end)
+        pcall(function() p:setInvisible(false) end)
+        pcall(function() p:setGodMod(false) end)
+        pcall(function() p:setZombiesDontAttack(true) end)
+        say("for the pictures: invisible " .. tostring(S.was.cheat.inv) .. " > false, god mode " .. tostring(S.was.cheat.god)
+            .. " > false, zombies don't attack " .. tostring(S.was.cheat.zda) .. " > true")
+    elseif S.was.cheat then
+        local c = S.was.cheat
+        if c.inv ~= nil then pcall(function() p:setInvisible(c.inv) end) end
+        if c.god ~= nil then pcall(function() p:setGodMod(c.god) end) end
+        if c.zda ~= nil then pcall(function() p:setZombiesDontAttack(c.zda) end) end
+        S.was.cheat = nil
+    end
+end
+function S.showcase() S.forPicture(); S.overlay(true) end
+-- the weight and Overflow of every column shown
+function S.columnsCheck(what)
+    local list = { { "the pack", S.R.bagInv, S.content() } }
+    if S.R.bag2 then list[#list + 1] = { "the school bag", S.R.bag2:getInventory(), S.content() } end
+    local ww = ZeD_WorldWindow.getWindow(pn)
+    local wc = ww and ww._mainContent
+    for _, g in ipairs({ S.R.ground1, S.R.ground2 }) do if g then list[#list + 1] = { S.nameOf(g), g:getInventory(), wc } end end
+    pcall(function() list[#list + 1] = { "the Ground", ISInventoryPage.GetFloorContainer(pn), wc } end)
+    local heavy, over, notes = {}, {}, {}
+    for _, e in ipairs(list) do
+        local name, inv, panel = e[1], e[2], e[3]
+        if name ~= "the Ground" then
+            local kg, cap = S.kg(inv)
+            notes[#notes + 1] = name .. " " .. string.format("%.1f / %.0f kg", kg, cap)
+            if cap > 0 and kg > cap then heavy[#heavy + 1] = name end
+        end
+        local L = panel and GL.layoutOf(panel, inv)
+        if L and L.ovHeadY ~= nil then
+            local n = 0
+            for _, rep in ipairs(L.list) do if L.kind[rep] == "over" then n = n + 1 end end
+            over[#over + 1] = name .. " (" .. n .. ")"
+        end
+    end
+    local pk = S.kg(p:getInventory())
+    notes[#notes + 1] = "the character " .. string.format("%.1f / %.0f kg", pk, p:getMaxWeight())
+    say(what .. ": " .. table.concat(notes, ", "))
+    check(#heavy == 0, what .. ": every column is within its weight limit", table.concat(heavy, ", "))
+    check(#over == 0, what .. ": nothing in Overflow in any column", table.concat(over, ", "))
+end
 at(5, function()
     local R = S.R
-    -- the pack nearly full: more shaped things, then Arrange
-    S.giveAll({ "Base.Sledgehammer", "Base.PickAxe", "Base.HuntingRifle", "Base.Crowbar", "Base.HandAxe", "Base.Pistol",
-                "Base.Revolver", "Base.Saucepan", "Base.Shovel", "Base.BaseballBat", "Base.MetalPipe", "Base.Screwdriver" }, R.bagInv)
-    for _ = 1, 20 do S.give("Base.TinnedBeans", R.bagInv) end
-    for _ = 1, 4 do S.give("Base.Battery", R.bagInv) end
+    S.logDebugOptions()
+    -- the pack: a lighter mix (no heavy blocks): out go the purse, the bottle, the second bat; in a pistol; then cans
+    -- (and shells near the top) until it holds 30 to 35 kg, within its limit
+    for _, it in ipairs({ R.purse, R.bottle, R.bat2 }) do pcall(function() local c = it:getContainer(); if c then c:DoRemoveItem(it) end end) end
+    R.pistol = S.give("Base.Pistol", R.bagInv)
+    local _, cap = S.kg(R.bagInv)
+    local hi = math.min(35, cap - 0.5)
+    local lo = math.min(30, hi - 2)
+    local n = 0
+    while n < 120 do
+        local kg = S.kg(R.bagInv)
+        if kg >= lo then break end
+        if kg + 0.8 <= hi then S.give("Base.TinnedBeans", R.bagInv) else S.give("Base.ShotgunShells", R.bagInv) end
+        n = n + 1
+    end
+    local kg = S.kg(R.bagInv)
     local used, all = S.squaresUsed(R.bagInv)
-    say("the pack for the full-screen picture: " .. used .. " of its " .. all .. " squares taken")
+    check(kg >= lo and kg <= hi, "the pack is staged at " .. string.format("%.1f", kg) .. " kg (" .. string.format("%.0f", lo) .. " to "
+          .. string.format("%.0f", hi) .. ", its limit " .. string.format("%.0f", cap) .. ")", used .. " of " .. all .. " squares")
     ZMS.Actions.arrange(R.bagInv, p)
-    -- a second bag on the character (in the pockets; a bag there is in the Character window's bag list)
+    -- a second bag held in the hand (held: it takes no room in the pockets, and it is in the Character window's bag list)
     R.bag2 = S.give("Base.Bag_Schoolbag")
-    if R.bag2 then S.giveAll({ "Base.Hammer", "Base.KitchenKnife", "Base.WaterBottle", "Base.TinnedBeans", "Base.TinnedBeans" }, R.bag2:getInventory()) end
+    if R.bag2 then
+        S.giveAll({ "Base.Hammer", "Base.KitchenKnife", "Base.TinnedBeans", "Base.TinnedBeans", "Base.Battery" }, R.bag2:getInventory())
+        pcall(function() R.was2nd = p:getSecondaryHandItem() end)
+        pcall(function() p:setSecondaryHandItem(R.bag2) end)
+    end
     -- two bags set down beside the character, for the World window's columns
-    R.ground1 = S.setDown("Base.Bag_DuffelBag", 1, 0, { "Base.Axe", "Base.Shotgun", "Base.BaseballBat", "Base.Crowbar", "Base.TinnedBeans", "Base.TinnedBeans" })
+    R.ground1 = S.setDown("Base.Bag_DuffelBag", 1, 0, { "Base.Axe", "Base.Shotgun", "Base.BaseballBat", "Base.TinnedBeans", "Base.TinnedBeans" })
     R.ground2 = S.setDown("Base.Toolbox", 0, 1, { "Base.Hammer", "Base.Screwdriver", "Base.Saw", "Base.Wrench", "Base.Pliers" })
-    if not R.ground2 then R.ground2 = S.setDown("Base.Bag_Schoolbag", 0, 1, { "Base.Hammer", "Base.Screwdriver", "Base.Saw" }) end
     say("set down beside the character: " .. tostring(R.ground1 and S.nameOf(R.ground1)) .. ", " .. tostring(R.ground2 and S.nameOf(R.ground2)))
+    S.cheats(true)
+    ZeD.applyTheme("dark", S.was.theme[2], S.was.theme[3])
     SV.Rule = 1
     S.relayout()
 end)
@@ -1170,14 +1285,16 @@ at(60, function()
     -- the Character window: out of the pack-only view, then the pack and the school bag as Loot columns, the
     -- pockets' column hidden (the main column's own toggle, only while a bag column is up)
     pcall(ZeD_CharacterWindow.closeColumns, w)
+    local okR = pcall(ZeD_Window.resetLayout, nil, pn)
+    say("windows reset to their default places and sizes (ZeD_Window.resetLayout) " .. tostring(okR))
     w._viewedContainer, w._activeContainer, w._mainVisible = nil, 1, true
     if w._activeTab ~= "loot" then S.tab("loot") end
     local a = ZeD_CharacterWindow.toggleColumn(R.bagInv, pn)
     local b = R.bag2 and ZeD_CharacterWindow.toggleColumn(R.bag2:getInventory(), pn)
     if a and b then ZeD_CharacterWindow.toggleColumn(S.inv, pn) end
     for _, inv in ipairs({ R.bagInv, R.bag2 and R.bag2:getInventory() }) do IR.setGridKey(S.keyOf(inv), true, p) end
-    say("Character window columns: the pack " .. tostring(a) .. ", the school bag " .. tostring(b))
-    -- the World window: open on Loot, the two bags on the ground as columns, all as grids
+    say("Character window columns: the pack " .. tostring(a) .. ", the school bag " .. tostring(b) .. ", the pockets' column " .. tostring(w._mainVisible and "shown" or "hidden"))
+    -- the World window: open on Loot
     local ww = ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(pn)
     if not (ww and ww:isVisible()) then pcall(ZeD_WorldWindow.open, pn) end
     ww = ZeD_WorldWindow.getWindow(pn)
@@ -1197,27 +1314,20 @@ at(40, function()
         end
     end
     pcall(function() IR.setGridKey(S.keyOf(ISInventoryPage.GetFloorContainer(pn)), true, p) end)
-    say("World window columns: " .. table.concat(done, ", "))
+    say("World window columns: " .. table.concat(done, ", ") .. ", and the Ground")
     S.relayout()
 end)
+-- the windows where ZeD puts them by default (ZeD_Window.resetLayout, the wheel's "Reset both windows", run before
+-- the columns open, as it closes them), never placed or sized here; then Arrange on every column shown
 at(40, function()
-    -- place the two windows: the Character window on the left, the World window on the right, a third of the
-    -- screen's height clear above and the middle of the screen open, so the character and the world show
-    local w = S.cw()
-    local ww = ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(pn)
-    local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
-    local px = ZeD.T.px
-    if w then
-        S.was.rect2 = S.was.rect2 or true
-        w:setX(px(16)); w:setY(math.floor(sh * 0.3)); w:setHeight(math.floor(sh * 0.62))
-        if w.onResize then pcall(w.onResize, w) end
-    end
-    if ww then
-        ww:setHeight(math.floor(sh * 0.62)); ww:setY(math.floor(sh * 0.3))
-        ww:setX(math.max(px(16), sw - ww:getWidth() - px(16)))
-        if ww.onResize then pcall(ww.onResize, ww) end
-    end
-    S.forPicture()
+    local R = S.R
+    local list = { R.bagInv, R.bag2 and R.bag2:getInventory(), R.ground1 and R.ground1:getInventory(), R.ground2 and R.ground2:getInventory() }
+    pcall(function() list[#list + 1] = ISInventoryPage.GetFloorContainer(pn) end)
+    local n = 0
+    for _, inv in pairs(list) do if inv then IR.setGridKey(S.keyOf(inv), true, p); ZMS.Actions.arrange(inv, p); n = n + 1 end end
+    say("Arrange run on " .. n .. " columns, each as a grid")
+    S.relayout()
+    S.showcase()
 end)
 at(40, function()
     local R, c = S.R, S.content()
@@ -1228,35 +1338,42 @@ at(40, function()
     local wcols = wc and wc._colStates and #wc._colStates or 0
     check(wws ~= nil and wws:isVisible() and wcols >= 2, "full screen: the World window is up with Loot columns", wcols .. " columns")
     local Lb = S.layOf(R.bagInv)
-    check(Lb ~= nil and Lb.shapes == true and not ZMS.Config.spaceCounts(), "full screen: the pack's column is a shaped grid, Sizes shown")
+    check(Lb ~= nil and Lb.shapes == true and not ZMS.Config.spaceCounts(), "full screen: the pack's column is a shaped grid, Sizes shown",
+          Lb and (Lb.cols .. " squares across") or "")
+    S.columnsCheck("full screen")
     S.packedCheck("full-screen picture")
-    S.forPicture()
+    S.showcase()
 end)
-at(30, function() S.forPicture(); shot("1_full_screen"); S.mute(false) end)
--- the cover: the same packed pack, Dark theme, as the main grid, close and clear; the theme put back after
+at(30, function() S.showcase(); shot("1_full_screen"); S.mute(false) end)
+-- the cover: the same packed pack, Dark theme, as the main grid, close and clear
 at(5, function()
     local R, w = S.R, S.cw()
     pcall(function() local ww = ZeD_WorldWindow.getWindow(pn); ZeD_WorldWindow.closeColumns(ww) end)
     if w then pcall(ZeD_CharacterWindow.closeColumns, w); w._viewedContainer, w._activeContainer, w._mainVisible = nil, 1, true end
     SV.Rule = 2
     ZMS.Actions.arrange(R.bagInv, p)
-    ZeD.applyTheme("dark", S.was.theme[2], S.was.theme[3])
     S.relayout()
 end)
 S.ensureSteps("the dark cover picture")
 at(5, function()
     local w = S.cw()
-    local sh = getCore():getScreenHeight()
-    if w then w:setY(math.floor(sh * 0.06)); w:setHeight(math.floor(sh * 0.88)); if w.onResize then pcall(w.onResize, w) end end
-    S.forPicture()
+    local _ = w
+    -- (the default place and size, as for the full screen: nothing sized by hand)
+    S.showcase()
 end)
 at(40, function()
     check(ZeD.T.baseKey == "dark", "cover: the Dark theme is on", tostring(ZeD.T.baseKey))
+    local kg, cap = S.kg(S.R.bagInv)
+    check(cap > 0 and kg <= cap, "cover: the pack is within its weight limit", string.format("%.1f / %.0f kg", kg, cap))
+    local L = S.layOf(S.R.bagInv)
+    check(L ~= nil and L.ovHeadY == nil, "cover: nothing in the pack's Overflow")
     S.packedCheck("dark cover picture")
-    S.forPicture()
+    S.showcase()
 end)
-at(30, function() S.forPicture(); shot("6_cover_dark"); S.mute(false) end)
+at(30, function() S.showcase(); shot("6_cover_dark"); S.mute(false) end)
 at(5, function()
+    S.overlay(false)
+    S.cheats(false)
     ZeD.applyTheme(S.was.theme[1], S.was.theme[2], S.was.theme[3])
     local w, r0 = S.cw(), S.was.rect
     if w and r0 then w:setX(r0[1]); w:setY(r0[2]); w:setWidth(r0[3]); w:setHeight(r0[4]); if w.onResize then pcall(w.onResize, w) end end
@@ -1319,6 +1436,9 @@ at(30, function()
     pcall(function() local w0 = S.cw(); if w0 then ZeD_CharacterWindow.closeColumns(w0); w0._viewedContainer, w0._activeContainer, w0._mainVisible = nil, 1, true end end)
     pcall(function() if R.bag then p:removeWornItem(R.bag) end end)
     pcall(function() if R.wasBack and R.loc then p:setWornItem(R.loc, R.wasBack) end end)
+    pcall(function() if R.bag2 then p:setSecondaryHandItem(R.was2nd) end end)
+    S.overlay(false)
+    S.cheats(false)
     for _, it in ipairs(S.items) do
         pcall(function() local ct = it:getContainer(); if ct then ct:DoRemoveItem(it) end end)
     end

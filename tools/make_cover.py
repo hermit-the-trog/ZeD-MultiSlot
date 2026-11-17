@@ -101,8 +101,8 @@ class Art:
 
 # ---- the real grid: a crop of an in-game capture (docs/shots), pasted at full size after the pixel art is scaled up ----
 HERE = os.path.dirname(os.path.abspath(__file__))
-SHOT = os.path.join(os.path.dirname(HERE), "docs", "shots", "zms2_6_cover_dark.png")   # (0.2: the shaped grid in the Dark theme, the director Nov 17 2026)
-CROP = (283, 283, 700, 821)             # the full Military Backpack (210 / 210): the purse block, the axe, bats, the rifle and hammer
+SHOT = os.path.join(os.path.dirname(HERE), "docs", "shots", "zms2_1_full_screen.png")   # (0.2: Dark, the default window places, the director Nov 17 2026)
+CROP = (1000, 149, 1416, 686)           # the Military Backpack column (30.4 / 36 kg): the axe, the rifle, bats, cans, a knife
 SLOT = (10, 42, 65, 113)                # where it goes, in the 128 px picture (left, top, right, bottom)
 
 
