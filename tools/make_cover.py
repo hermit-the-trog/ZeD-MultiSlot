@@ -2,8 +2,8 @@
 
 The same pixel style as ZeD-GUI's own cover (ZeD.UI: ZeDUI/workshop/thumbnail/src_1993_dark.py): a 128 x 128
 picture drawn pixel by pixel, the American flag desktop, the white menu bar, a ZeD Dark window, the tape across
-the foot (BETA, as on ZeD-GUI's). Inside the window: a bag's grid with a rifle lying 1 x 4, an axe standing 2 x 4, a first aid kit 2 x 2
-and small things in single squares, and a green outline where the next item fits (the place-mode outline).
+the foot (BETA, as on ZeD-GUI's). Inside the window: the real grid, cropped from an in-game capture (a Small Backpack holding a
+disc, a hammer, a rifle lying 1 x 4 and an axe standing 2 x 4), and beside it "Big things take more squares."
 
 Writes three files beside the mod (the game and Steam read them):
   preview.png  512 x 512, the Workshop listing picture (nearest-neighbour, no blur)
@@ -24,15 +24,9 @@ BASE, SURF1 = (0x1a, 0x1a, 0x1e), (0x22, 0x22, 0x26)
 FRAME, STRIPE = (0x6a, 0x6a, 0x72), (0x44, 0x44, 0x4a)
 TEXT, ACCENT = (0xd4, 0xd4, 0xd8), (0x47, 0xA1, 0x8C)
 BAND, BANDD = (0x44, 0x88, 0xCC), (0x2F, 0x5F, 0x8E)
-CELL, CELLLINE = (0x2c, 0x2c, 0x31), (0x3e, 0x3e, 0x45)
 OK = (0x4a, 0xc0, 0x5a)
 TAPE, INKT = (246, 206, 38), (20, 20, 20)
 FLAG_R, FLAG_W, FLAG_B = (178, 34, 52), (236, 236, 236), (60, 59, 110)
-WOOD, WOODD = (150, 96, 52), (104, 64, 34)
-STEEL, STEELD, STEELL = (140, 144, 150), (84, 88, 94), (196, 200, 206)
-KIT, KITD = (196, 48, 48), (140, 30, 34)
-BRASS, BRASSD = (214, 170, 60), (150, 112, 34)
-DISC = (180, 190, 220)
 
 F35 = {'A': ["010", "101", "111", "101", "101"], 'D': ["110", "101", "101", "101", "110"], 'E': ["111", "100", "110", "100", "111"],
        'F': ["111", "100", "110", "100", "100"], 'G': ["011", "100", "101", "101", "011"], 'I': ["111", "010", "010", "010", "111"],
@@ -105,81 +99,11 @@ class Art:
         return y0 + 12
 
 
-# ---- the bag's grid: 12 x 5 squares of 8 px ----
-CS, COLS, ROWS = 8, 12, 5
-GX, GY = 16, 44
-
-
-def cell(c, r): return GX + c * CS, GY + r * CS
-
-
-def grid(A):
-    A.R(GX - 1, GY - 1, GX + COLS * CS, GY + ROWS * CS, CELLLINE)
-    for r in range(ROWS):
-        for c in range(COLS):
-            x, y = cell(c, r)
-            A.R(x, y, x + CS - 2, y + CS - 2, CELL)
-
-
-def slot(A, c, r, w, h):
-    """an item's space: one block over w x h squares, inner grid lines gone, a 1 px frame in the accent"""
-    x0, y0 = cell(c, r)
-    x1, y1 = x0 + w * CS - 2, y0 + h * CS - 2
-    A.R(x0, y0, x1, y1, (0x30, 0x3a, 0x38))
-    A.d.rectangle([x0, y0, x1, y1], outline=ACCENT)
-    return x0, y0, x1, y1
-
-
-def rifle(A, c, r):
-    x0, y0, x1, y1 = slot(A, c, r, 4, 1)
-    m = y0 + 3
-    A.R(x0 + 2, m - 1, x0 + 10, m + 1, WOOD); A.R(x0 + 2, m + 1, x0 + 5, m + 2, WOODD)     # the stock
-    A.R(x0 + 11, m - 1, x0 + 16, m, STEELD); A.P(x0 + 13, m + 1, STEELD)                   # the action, the trigger guard
-    A.R(x0 + 12, m - 2, x0 + 15, m - 2, STEEL)                                             # the scope
-    A.R(x0 + 17, m - 1, x1 - 2, m - 1, STEEL); A.R(x0 + 17, m, x0 + 22, m, WOOD)           # the barrel, the fore-end
-
-
-def axe(A, c, r):
-    x0, y0, x1, y1 = slot(A, c, r, 2, 4)
-    hx = x0 + 9
-    A.R(hx, y0 + 3, hx + 1, y1 - 2, WOOD); A.R(hx + 1, y0 + 5, hx + 1, y1 - 2, WOODD)       # the handle
-    A.R(hx - 5, y0 + 2, hx - 1, y0 + 8, STEEL); A.R(hx - 6, y0 + 3, hx - 6, y0 + 7, STEELL)  # the blade
-    A.R(hx + 2, y0 + 3, hx + 3, y0 + 6, STEELD)                                             # the poll
-
-
-def kit(A, c, r):
-    x0, y0, x1, y1 = slot(A, c, r, 2, 2)
-    A.R(x0 + 2, y0 + 3, x1 - 2, y1 - 2, KIT); A.R(x0 + 2, y1 - 2, x1 - 2, y1 - 2, KITD)
-    A.R(x0 + 6, y0 + 1, x0 + 8, y0 + 2, KITD)                                               # the handle
-    cx, cy = (x0 + x1) // 2, (y0 + y1) // 2 + 1
-    A.R(cx - 1, cy - 3, cx + 1, cy + 3, WHT); A.R(cx - 3, cy - 1, cx + 3, cy + 1, WHT)
-
-
-def shells(A, c, r):
-    x0, y0, _, _ = slot(A, c, r, 1, 1)
-    for i in range(3):
-        A.R(x0 + 1 + i * 2, y0 + 2, x0 + 1 + i * 2, y0 + 4, KIT); A.P(x0 + 1 + i * 2, y0 + 5, BRASS)
-
-
-def disc(A, c, r):
-    x0, y0, _, _ = slot(A, c, r, 1, 1)
-    A.d.ellipse([x0 + 1, y0 + 1, x0 + 5, y0 + 5], fill=DISC); A.P(x0 + 3, y0 + 3, SURF1)
-
-
-def hammer(A, c, r):
-    x0, y0, x1, y1 = slot(A, c, r, 1, 2)
-    A.R(x0 + 3, y0 + 4, x0 + 3, y1 - 2, WOOD)
-    A.R(x0 + 1, y0 + 2, x0 + 5, y0 + 3, STEEL); A.P(x0 + 1, y0 + 4, STEELD)
-
-
-def ghost(A, c, r, w, h):
-    """place mode: a dashed green outline where the item being moved would go"""
-    x0, y0 = cell(c, r)
-    x1, y1 = x0 + w * CS - 2, y0 + h * CS - 2
-    for x in range(x0, x1 + 1):
-        if (x - x0) % 3 != 2: A.P(x, y0, OK); A.P(x, y1, OK)
-    for y in range(y0, y1 + 1):
-        if (y - y0) % 3 != 2: A.P(x0, y, OK); A.P(x1, y, OK)
+# ---- the real grid: a crop of an in-game capture (docs/shots), pasted at full size after the pixel art is scaled up ----
+HERE = os.path.dirname(os.path.abspath(__file__))
+SHOT = os.path.join(os.path.dirname(HERE), "docs", "shots", "hand_4_narrow_keeps_spots.png")
+CROP = (72, 143, 432, 605)              # the Small Backpack's grid: a disc, a hammer, a rifle 1 x 4, an axe 2 x 4
+SLOT = (10, 42, 65, 113)                # where it goes, in the 128 px picture (left, top, right, bottom)
 
 
 def cover():
@@ -188,13 +112,10 @@ def cover():
     A.R(7, top, 119, 120, BASE)
     A.R(7, top, 119, top + 12, BAND); A.R(7, top + 12, 119, top + 12, BANDD)
     A.bold("MULTI-SLOT", 63, top + 3, WHT, gap=3)
-    grid(A)
-    rifle(A, 0, 0); axe(A, 4, 0); kit(A, 6, 0); hammer(A, 8, 0)
-    shells(A, 9, 0); disc(A, 10, 0); shells(A, 9, 1)
-    rifle(A, 0, 2)
-    ghost(A, 6, 3, 4, 1)
-    A.bold("BIG THINGS TAKE", 63, 90, WHT)
-    A.bold("MORE SQUARES.", 63, 101, OK)
+    x0, y0, x1, y1 = SLOT
+    A.R(x0 - 1, y0 - 1, x1 + 1, y1 + 1, ACCENT)                 # a 1 px accent frame round the real grid
+    for i, (t, c) in enumerate([("BIG", WHT), ("THINGS", WHT), ("TAKE", WHT), ("MORE", OK), ("SQUARES.", OK)]):
+        A.bold(t, 93, 53 + i * 10, c)
     ty0, ty1 = 116, 127
     A.R(0, ty0, 127, ty1, TAPE)
     for y in range(ty0 + 1, ty1):
@@ -213,6 +134,9 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     im = cover()
     big = im.resize((512, 512), Image.NEAREST)
+    x0, y0, x1, y1 = (v * 4 for v in SLOT)
+    shot = Image.open(SHOT).convert("RGB").crop(CROP).resize((x1 - x0 + 4, y1 - y0 + 4), Image.LANCZOS)
+    big.paste(shot, (x0, y0))
     big.save(os.path.join(OUT, "preview.png"))
     big.save(os.path.join(OUT, "poster.png"))
     im.resize((64, 64), Image.LANCZOS).save(os.path.join(OUT, "icon.png"))

@@ -10,7 +10,7 @@ What it does:
      visibility, keeping the item id once Steam has given one (a new upload without it would make a second item);
   3. copies workshop/preview.png beside it (the listing picture).
 
-Item 3841153250, created Nov 16 2026 by SteamCMD (public). Later updates: SteamCMD with publishedfileid 3841153250 (keep
+Item 3841153250, created Nov 16 2026 by SteamCMD (public). Gallery pictures (tools/make_gallery.py) go up by hand on the item's "Add/edit images" page. Later updates: SteamCMD with publishedfileid 3841153250 (keep
 it, or a second item is made), or the game: main menu, Workshop, pick ZeD-MultiSlot, Upload. The Steam app must be
 online. After the upload, delete Contents/ (workshop.txt, with its new id, and preview.png stay).
 
