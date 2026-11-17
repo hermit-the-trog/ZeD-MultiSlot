@@ -16,10 +16,12 @@ OUT = os.path.join(REPO, "workshop", "gallery")
 
 # (out name, capture, crop box or None for the whole picture)
 PICS = [
-    ("1_two_bags.png", "hand_2_ground_to_bag_square.png", None),
-    ("2_drag_outline.png", "hand_1_mouse_drag_turn.png", (0, 0, 1660, 575)),
-    ("3_narrow_keeps_spots.png", "hand_4_narrow_keeps_spots.png", None),
-    ("4_zed_setup.png", "hand_3_zed_setup_group.png", None),
+    # 0.2 shaped items (QA's overnight 4K captures, Nov 17 2026): the whole game screen first, as the director asked
+    ("1_full_screen.png", "zms2_1_full_screen.png", None),
+    ("2_packed_bag.png", "zms2_2_packed_bag.png", (1100, 0, 2720, 740)),
+    ("3_drag_outline.png", "zms2_3_drag_green.png", (1100, 0, 2720, 780)),
+    ("4_pad_place.png", "zms2_4_pad_place.png", (720, 0, 2720, 760)),
+    ("5_zed_setup.png", "zms2_5_setup_group.png", (1030, 450, 2810, 1700)),
 ]
 
 if __name__ == "__main__":

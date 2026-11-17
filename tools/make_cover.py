@@ -101,8 +101,8 @@ class Art:
 
 # ---- the real grid: a crop of an in-game capture (docs/shots), pasted at full size after the pixel art is scaled up ----
 HERE = os.path.dirname(os.path.abspath(__file__))
-SHOT = os.path.join(os.path.dirname(HERE), "docs", "shots", "hand_4_narrow_keeps_spots.png")
-CROP = (72, 143, 432, 605)              # the Small Backpack's grid: a disc, a hammer, a rifle 1 x 4, an axe 2 x 4
+SHOT = os.path.join(os.path.dirname(HERE), "docs", "shots", "zms2_1_full_screen.png")   # (0.2: the shaped grid, QA Nov 17 2026)
+CROP = (340, 405, 690, 860)             # the Military Backpack's grid: the axe, two bats, cans, the hammer T, the rifle's end
 SLOT = (10, 42, 65, 113)                # where it goes, in the 128 px picture (left, top, right, bottom)
 
 
