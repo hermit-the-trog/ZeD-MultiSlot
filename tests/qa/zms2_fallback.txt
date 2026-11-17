@@ -1,0 +1,4 @@
+# ZeD-MultiSlot/tests/qa/zms2_fallback.txt: the add-on 0.2 with an older ZeD-GUI (hook version 1): blocks, nothing breaks
+# (paths relative to ZeD-UI's ZeDUI/tools/qa)
+zedqa_prelude.lua | pre | timeout=120
+../../../../../ZeD-MultiSlot/tests/qa/zedqa_zms2_fallback.lua | zms2f | timeout=240

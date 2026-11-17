@@ -1,0 +1,4 @@
+# ZeD-MultiSlot/tests/qa/zms2.txt: 0.2's full in-game pass and the zms2 screenshots
+# (paths relative to ZeD-UI's ZeDUI/tools/qa)
+zedqa_prelude.lua | pre | timeout=120
+../../../../../ZeD-MultiSlot/tests/qa/zedqa_zms2.lua | zms2 | timeout=900
