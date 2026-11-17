@@ -1,9 +1,9 @@
 [h1]ZeD Multi-Slot [BETA][/h1]
-An add-on for [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3824968485]ZeD-GUI[/url]. In ZeD's grid view, bigger items take more squares: a rifle lies along four, an axe stands in two by four, thirty shotgun shells share one square. Version 0.1.0-beta1. This is a beta: it works and is tested, and it may still change as people use it.
+An add-on for [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3824968485]ZeD-GUI[/url]. In ZeD's grid view, items take shapes: an axe is a head and a handle, a rifle a barrel over a short stock, a hammer a T, and small things fit in the gaps beside them. Thirty shotgun shells share one square. Version 0.2.0-beta1. This is a beta: it works and is tested, and it may still change as people use it.
 
 [h2]Before you subscribe[/h2]
 [list]
-[*][b]Needs ZeD-GUI 0.3.0-beta17 or later.[/b] With an older ZeD-GUI it stays off and does nothing.
+[*][b]Needs ZeD-GUI 0.3.0-beta19 or later.[/b] With ZeD-GUI 0.3.0-beta17 or beta18 every item is a plain block (its shape's outline); older than that, it stays off and does nothing.
 [*][b]Build 42.[/b] It does not run on Build 41.
 [*][b]Not with Inventory Tetris.[/b] The two do the same job: pick one.
 [*][b]Add it or remove it at any time.[/b] Your things stay in their bags either way; only where they sit in the grid is remembered.
@@ -18,10 +18,10 @@ Picked per world, in the sandbox settings (on a server, the server picks for eve
 
 [h2]Moving things[/h2]
 [list]
-[*][b]Mouse.[/b] Drag an item to the square you want. The outline is green where it fits and red where something is in the way. Press R or roll the wheel while dragging to turn it.
+[*][b]Mouse.[/b] Drag an item to the square you want. Its outline is green where it fits and red where something is in the way. Press R or roll the wheel while dragging to turn it a quarter.
 [*][b]Controller.[/b] Hold X to pick an item up, move it square by square with the D-pad, tap A to turn it, let go of X to put it down.
 [*][b]Menu.[/b] Turn and Arrange are in the item's menu and the container's buttons. Arrange packs a bag tight, biggest things first.
-[*]Bags in bags take their own size: a 4 x 3 bag needs a 4 x 3 space, and a bigger bag never goes in a smaller one.
+[*]Bags in bags take their own size: a 6 x 5 bag needs a 6 x 5 space, and a bigger bag never goes in a smaller one.
 [*]Worn things, things in your hands and things on your belt take no squares.
 [*]Things that arrive with no room (an old save, a crafted result) wait in an Overflow strip under the grid until you sort them, or drop at your feet if the world says so.
 [*]Where you put things is remembered. When the window narrows they keep their spots and come back when it widens; Arrange is the one way to forget on purpose.
@@ -32,12 +32,23 @@ Picked per world, in the sandbox settings (on a server, the server picks for eve
 
 [b]In ZeD setup[/b], in the group Multi-slot inventory (yours): Item sizes in the grid, Show empty squares, New items go (first gap or end of the grid), Turn items to fit, and the Would-not-fit mark.
 
-[h2]Sizes[/h2]
-Every item gets a size from what the game already knows about it: weapons by their length, clothing folded, the rest by weight, bags by their own grid. A short hand-made table fixes the few that come out wrong. Items from other mods are sized the same way with no list needed.
+[h2]Shapes[/h2]
+Items take simple shapes: straight runs of squares, upright or lying flat, never traced from the picture. The game's own picture sits in the shape's first square, and the whole shape takes a soft tint of the item's color.
+[list]
+[*][b]Straight:[/b] knives, crowbars and pipes, bats, spears.
+[*][b]Head on one side:[/b] hatchets and axes.
+[*][b]T:[/b] hammers, sledgehammers, pickaxes.
+[*][b]Long gun:[/b] short shotguns, rifles, long rifles.
+[*][b]Pistol:[/b] pistols and revolvers.
+[*][b]Block:[/b] everything else, sized by weight; clothing folded; bags by their own grid.
+[/list]
+Each shape comes from what the game already knows about the item (its weapon type, how it is held, its weight), and a short hand-made list fixes the few that come out wrong (shovels, rakes, guitars, fishing rods). Items from other mods take their family's shape with no list needed. The squares are smaller than 0.1's, so a bag holds about what it did. Spots saved by 0.1 are in the old squares and are forgotten once: the first layout places things fresh, and nothing leaves a bag.
 
 [h2]For mod makers[/h2]
-The add-on is built on ZeD-GUI's public hooks (ZeD.GridLayout, ZeD.ItemRules, ZeD.Options) and its code is written to be read. Size your own mod's items with one line:
-[code]ZMS.Sizes.set("MyMod.BigThing", 3, 2)[/code]
+The add-on is built on ZeD-GUI's public hooks (ZeD.GridLayout, ZeD.ItemRules, ZeD.Options) and its code is written to be read. Shape your own mod's items with one line, written row by row (X a square, a dot a gap):
+[code]ZMS.Shapes.set("MyMod.BattleAxe", "XXX/XXX/X../X../X../X..")[/code]
+or take a family's shape: [code]ZMS.Shapes.set("MyMod.Dagger", ZMS.Shapes.FAMILIES.knife)[/code]
+0.1's [code]ZMS.Sizes.set("MyMod.BigThing", 3, 2)[/code] still works and makes a block (scaled to the finer squares).
 The source and a step-by-step guide to making a ZeD-GUI add-on (ADDON_GUIDE.md) come with the mod.
 
 [h2]Credits[/h2]

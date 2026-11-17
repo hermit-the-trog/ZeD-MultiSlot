@@ -62,5 +62,57 @@ r = P.place({ piece("a", 1, 1), piece("new", 1, 1) }, { cols = 5, rows = 4, toEn
 at = {} for _, pl in ipairs(r.placed) do at[pl.piece.key] = pl end
 check("toEnd puts the new piece after the last", at.new and at.new.y == 1 and at.new.x == 4)
 
+-- ============================================================================
+-- 0.2: SHAPES (masks). A shape's holes are free squares.
+-- ============================================================================
+local function shaped(key, words) return { key = key, shape = P.mask(words) } end
+local AXE = "XXX/XXX/X../X../X../X.."
+local RIFLE = "XXXXXX/XXX..."
+local SPEAR = "X/X/X/X/X/X/X"
+
+-- the axe's open squares beside its handle take a small thing
+r = P.place({ shaped("axe", AXE), piece("nut", 1, 1) }, { cols = 3, rows = 6, memory = { axe = { x = 0, y = 0 }, nut = { x = 1, y = 3 } } })
+at = {} for _, pl in ipairs(r.placed) do at[pl.piece.key] = pl end
+check("0.2: a small thing sits beside the axe's handle", at.nut and at.nut.x == 1 and at.nut.y == 3 and #r.over == 0)
+check("0.2: the axe and two 2x2 fill a 3x6 (the 2x2s in its holes)", P.fitsAll({ shaped("axe", AXE), piece("a", 2, 2), piece("b", 2, 2) }, 3, 6))
+check("0.2: not three 2x2 (only 8 squares are free)", not P.fitsAll({ shaped("axe", AXE), piece("a", 2, 2), piece("b", 2, 2), piece("c", 2, 2) }, 3, 6))
+-- a nut remembered ON the handle's square: moved to a gap (a hole or past the axe)
+r = P.place({ shaped("axe", AXE), piece("nut", 1, 1) }, { cols = 3, rows = 6, memory = { axe = { x = 0, y = 0 }, nut = { x = 0, y = 4 } } })
+at = {} for _, pl in ipairs(r.placed) do at[pl.piece.key] = pl end
+check("0.2: a spot on the handle is taken: the nut goes to the first hole", at.nut and at.nut.x == 1 and at.nut.y == 2, at.nut and (at.nut.x .. "," .. at.nut.y))
+
+-- a turned rifle: 2 across and 6 down fits it only on its side
+check("0.2: a rifle fits a 2 x 6 only turned", P.fitsAll({ shaped("rifle", RIFLE) }, 2, 6))
+r = P.place({ shaped("rifle", RIFLE) }, { cols = 2, rows = 6, turnFit = true })
+check("0.2: placed turned (an odd number of quarter turns), 2 x 6", #r.over == 0 and (r.placed[1].r == 1 or r.placed[1].r == 3) and r.placed[1].shape.w == 2)
+r = P.place({ shaped("rifle", RIFLE) }, { cols = 6, rows = 6, memory = { rifle = { x = 0, y = 0, r = 2 } } })
+check("0.2: a remembered half turn is kept", r.placed[1].r == 2 and r.placed[1].shape.str == "...XXX/XXXXXX")
+r = P.place({ shaped("rifle", RIFLE) }, { cols = 6, rows = 6, memory = { rifle = { x = 0, y = 0, r = true } } })
+check("0.2: 0.1's remembered 'turned' reads as one quarter turn", r.placed[1].r == 1 and r.placed[1].shape.w == 2)
+
+-- Arrange packs a mixed bag with no overlap
+local mixed = { shaped("axe", AXE), shaped("rifle", RIFLE), shaped("bat", "X/X/X/X/X"), shaped("hammer", "XXX/.X./.X./.X."),
+                shaped("pistol", "XX/X."), piece("can1", 1, 3), piece("can2", 1, 3), piece("box", 3, 3) }
+for i = 1, 8 do mixed[#mixed + 1] = piece("s" .. i, 1, 1) end
+r = P.place(mixed, { cols = 8, rows = 8, arrange = true, turnFit = true })
+local seen, overlap = {}, false
+for _, pl in ipairs(r.placed) do
+    local m = pl.shape
+    for dy = 0, m.h - 1 do for dx = 0, m.w - 1 do
+        if m.has[dy * m.w + dx] then
+            local k = (pl.y + dy) * 8 + pl.x + dx
+            if seen[k] or pl.x + dx >= 8 or pl.y + dy >= 8 then overlap = true end
+            seen[k] = true
+        end
+    end end
+end
+check("0.2: Arrange packs a mixed bag, nothing over", #r.over == 0, #r.over)
+check("0.2: no two things on one square, none off the grid", not overlap)
+check("0.2: Arrange agrees with the rule (fitsAll)", P.fitsAll(mixed, 8, 8))
+
+-- Space counts refuses a spear in a bag too short for it, either way round
+check("0.2: a spear (7) does not fit a 5 x 5 bag", not P.fitsAll({ shaped("spear", SPEAR) }, 5, 5))
+check("0.2: a spear fits a 7 x 2 bag, lying flat", P.fitsAll({ shaped("spear", SPEAR) }, 7, 2))
+
 print(fails == 0 and "all passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

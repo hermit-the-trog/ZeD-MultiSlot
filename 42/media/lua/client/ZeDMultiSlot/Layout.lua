@@ -13,17 +13,22 @@
 --   layout(ctx)                          a column needs laying out (only when
 --                                        its contents changed, never per frame)
 --   decorate(panel, item, x, y, w, h)    after ZeD drew a cell: add a mark
---   dragShape(items, ctx)                something is dragged over a grid: how big?
---   canPlace(items, ctx, x, y, w, h)     may it land with its top left on x, y?
+--   dragShape(items, ctx)                something is dragged over a grid: its box and shape
+--   canPlace(items, ctx, x, y, w, h, mask)  may it land with its top left on x, y?
 --   turn(items, ctx)                     R, the wheel, or pad A while X is held
 --   drop(items, ctx, x, y, srcInv)       it was let go over square x, y
 --
 -- Where the player put things
 --   Remembered per character, in the character's mod data (saved with the
 --   character, and sent to a server with it): container key -> piece key ->
---   { x, y, r }. ZeD gives every container a stable key (ctx.key). The rule
---   never reads this memory: "is there room" doesn't depend on it, so two
---   players looking in one crate each keep their own arrangement.
+--   { x, y, r } (r: quarter turns, 0 to 3). ZeD gives every container a
+--   stable key (ctx.key). The rule never reads this memory: "is there room"
+--   doesn't depend on it, so two players looking in one crate each keep their
+--   own arrangement.
+--
+-- 0.2: shaped items (Shapes.lua). With ZeD-GUI's hook version 2 each cell is
+-- handed as its mask ("XXX/XXX/X..") and the squares are two thirds of ZeD's;
+-- with an older ZeD-GUI each shape goes as its box, a block (Config.masks).
 -- ============================================================================
 
 require "ZeDMultiSlot/Config"
@@ -42,9 +47,14 @@ local O = ZMS.Options
 -- ----------------------------------------------------------------------------
 -- MEMORY: where this character put things.
 -- ----------------------------------------------------------------------------
+-- 0.2's squares are not 0.1's: the spots a 0.1 game remembered are in the old
+-- squares, so they are forgotten once and the next layout places things fresh.
+-- Nothing ever leaves a bag for it; only where things sat in the grid.
+L.PLACES_V = 2
 function L.memory(player, key)
     if not (player and key) then return nil end
     local md = player:getModData()
+    if md.ZMS_PlacesV ~= L.PLACES_V then md.ZMS_Places, md.ZMS_PlacesV = {}, L.PLACES_V end
     md.ZMS_Places = md.ZMS_Places or {}
     md.ZMS_Places[key] = md.ZMS_Places[key] or {}
     return md.ZMS_Places[key]
@@ -68,10 +78,12 @@ local function idOf(item)
     return ok and tostring(id) or tostring(item)
 end
 
--- A piece as ZeD's cell: the representative item, all its items, its squares.
+-- A piece as ZeD's cell: the representative item, all its items, its squares
+-- (with shapes on, its mask as it lies: ZeD draws the squares, not the box).
 local function cellOf(pl)
-    local w, h = Pack.shape(pl.piece, pl.turned)
-    return { item = pl.piece.rep, items = pl.piece.items, x = pl.x, y = pl.y, w = w, h = h }
+    local m = pl.shape or Pack.shapeOf(pl.piece, pl.r)
+    return { item = pl.piece.rep, items = pl.piece.items, x = pl.x, y = pl.y, w = m.w, h = m.h,
+             mask = C.masks() and m.str or nil }
 end
 local function strip(pieces)
     local out = {}
@@ -99,7 +111,13 @@ function L.layout(ctx)
     local space = C.spaceCounts()
     local cols, rows, limited
     if space then cols, rows, limited = G.forContainer(inv, player) end
-    if not limited then cols, rows, limited = ctx.cols, G.UNLIMITED, false end
+    local masks = C.masks()
+    if not limited then
+        -- as many of the finer squares as fit across (an older ZeD-GUI: its own squares)
+        local GLh = ZeD and ZeD.GridLayout
+        cols = (masks and GLh and GLh.colsAt and ctx.avail) and GLh.colsAt(ctx, C.SCALE) or ctx.cols
+        rows, limited = G.UNLIMITED, false
+    end
 
     local memory = L.memory(player, ctx.key)
     -- A spot picked by a drop from another container, for a thing still on its
@@ -134,11 +152,11 @@ function L.layout(ctx)
         for _, pl in ipairs(res.placed) do
             local key = pl.piece.key
             local old = memory[key]
-            local oldW = old and (Pack.shape(pl.piece, old.r))
+            local oldW = old and Pack.shapeOf(pl.piece, old.r).w
             if old and not limited and not arranging and old.x + oldW > cols then
                 fresh[key] = old                                     -- off this narrower grid: keep the old spot
             else
-                fresh[key] = { x = pl.x, y = pl.y, r = pl.turned or nil }
+                fresh[key] = { x = pl.x, y = pl.y, r = (pl.r ~= 0) and pl.r or nil }
             end
             if wait then wait[key] = nil end        -- it arrived: no longer waiting
         end
@@ -149,12 +167,10 @@ function L.layout(ctx)
     local last = { cols = cols, rows = rows, limited = limited, owner = {}, pieceOf = {}, inv = inv }
     local cells, used = {}, 0
     for _, pl in ipairs(res.placed) do
-        local c = cellOf(pl)
-        cells[#cells + 1] = c
-        used = used + c.w * c.h
-        for j = c.y, c.y + c.h - 1 do
-            for i = c.x, c.x + c.w - 1 do last.owner[j * cols + i] = pl.piece end
-        end
+        cells[#cells + 1] = cellOf(pl)
+        local m = pl.shape
+        used = used + m.n
+        Pack.mark(last.owner, cols, pl.x, pl.y, m, pl.piece)   -- (its squares only: its holes stay free)
         for _, it in ipairs(pl.piece.items) do last.pieceOf[it] = pl.piece end
     end
     L.last[ctx.key] = last
@@ -174,6 +190,9 @@ function L.layout(ctx)
     return {
         cells = cells,
         cols = cols,
+        -- 0.2: each cell drawn as its shape, in squares two thirds of ZeD's (hook version 2)
+        shapes = masks or nil,
+        scale = masks and C.SCALE or nil,
         rows = limited and rows or nil,
         -- flat: one grid for the whole container, even when the player sorts by
         -- category (a bag is one space). Without it ZeD would make a grid per
@@ -204,50 +223,63 @@ end
 -- ============================================================================
 -- DRAGGING. ZeD draws the ghost; we answer its questions.
 -- ============================================================================
-local drag = { first = nil, turned = false }
+local drag = { first = nil, r = 0 }
 
 -- A new drag starts with the item lying as the player last left it: if it
--- already sits in this container turned, the drag starts turned. (Found by
--- hand in game, Nov 16: a hammer laid sideways was picked up upright.)
+-- already sits in this container turned, the drag starts turned the same way.
+-- (Found by hand in game, Nov 16: a hammer laid sideways was picked up upright.)
 local function dragOf(items, ctx)
     local first = items and items[1]
     if drag.first ~= first then
-        drag.first, drag.turned = first, false
+        drag.first, drag.r = first, 0
         local last = ctx and L.last[ctx.key]
         local piece = last and last.pieceOf[first]
         local memory = piece and L.memory(ctx.player, ctx.key)
         local spot = memory and memory[piece.key]
-        if spot and spot.r then drag.turned = true end
+        if spot then drag.r = Pack.turnOf(spot) end
     end
     return first
+end
+
+-- the dragged thing's shape as it lies now, and unturned
+local function dragMask(first)
+    local m = ZMS.Shapes.pieceShape(first)
+    return Pack.turned(m, drag.r), m
 end
 
 function L.dragShape(items, ctx)
     local first = dragOf(items, ctx)
     if not first then return 1, 1 end
-    local w, h = ZMS.Sizes.of(first)
-    if drag.turned then return h, w end
-    return w, h
+    local m = dragMask(first)
+    return m.w, m.h, C.masks() and m.str or nil
 end
 
+-- R, the wheel, pad A: a quarter turn clockwise. A shape that looks the same
+-- turned half way (a block, a straight run) goes back after two turns, not four.
 function L.turn(items, ctx)
-    dragOf(items, ctx)
-    drag.turned = not drag.turned
+    local first = dragOf(items, ctx)
+    if not first then return end
+    local _, base = dragMask(first)
+    local per = Pack.period(base)
+    drag.r = (drag.r + 1) - math.floor((drag.r + 1) / per) * per
 end
 
-function L.canPlace(items, ctx, x, y, w, h)
+function L.canPlace(items, ctx, x, y, w, h, mask)
     local first = dragOf(items, ctx)
     local last = ctx and L.last[ctx.key]
     if not (first and last) then return true end
     if x < 0 or y < 0 or x + w > last.cols or (last.limited and y + h > last.rows) then
         return false, getText("UI_ZMS_OffGrid")
     end
-    -- the squares: free, or held by the very thing being dragged
+    -- the squares of its shape (or its block): free, or held by the very thing being dragged
+    local m = Pack.mask(mask) or Pack.block(w, h)
     local mine = last.pieceOf[first]
-    for j = y, y + h - 1 do
-        for i = x, x + w - 1 do
-            local who = last.owner[j * last.cols + i]
-            if who and who ~= mine then return false, getText("UI_ZMS_SomethingThere") end
+    for dy = 0, m.h - 1 do
+        for dx = 0, m.w - 1 do
+            if m.has[dy * m.w + dx] then
+                local who = last.owner[(y + dy) * last.cols + x + dx]
+                if who and who ~= mine then return false, getText("UI_ZMS_SomethingThere") end
+            end
         end
     end
     -- from another container: the game's weight, then our rule
@@ -270,7 +302,7 @@ function L.drop(items, ctx, x, y, srcInv)
     -- The key the piece will have: its own if it is already here, else the
     -- first item's id (the key Cells.build will give it on arrival).
     local key = piece and piece.key or ("i" .. idOf(first))
-    local turned = drag.turned or nil
+    local turned = (drag.r ~= 0) and drag.r or nil
     drag.first = nil
     if piece and srcInv == ctx.inv then
         if memory then memory[key] = { x = x, y = y, r = turned } end
@@ -288,7 +320,8 @@ end
 -- hook, the add-on does nothing at all instead of breaking the game.
 -- ============================================================================
 function L.register()
-    -- VERSION is ZeD's promise about the hook's shape: 1 is the one this add-on was written for.
+    -- VERSION is ZeD's promise about the hook's shape: 1 draws blocks, 2 draws shapes (0.2).
+    -- With 1 the add-on runs on blocks (Config.masks); it never asks for more than ZeD has.
     local GL = ZeD and ZeD.GridLayout
     if not (GL and GL.register and (GL.VERSION or 0) >= 1) then
         print("[ZeD Multi-Slot] this ZeD-GUI has no grid hook (ZeD.GridLayout): the add-on stays off. Update ZeD-GUI.")

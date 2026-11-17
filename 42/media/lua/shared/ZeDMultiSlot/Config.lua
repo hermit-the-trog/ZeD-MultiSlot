@@ -48,11 +48,14 @@ end
 function C.spaceCounts() return sv("Rule", 1) == 2 end
 
 --- How many squares a bag gets per unit of capacity (BagRoom: 1 Tight, 2 Standard, 3 Roomy).
-local ROOM = { 2.0, 2.5, 3.0 }
-function C.squaresPerCapacity() return ROOM[sv("BagRoom", 2)] or 2.5 end
+--- 0.2: the squares are two thirds of 0.1's on each side, so a bag has 2.25 times as many
+--- (0.1's 2.0 / 2.5 / 3.0 per unit) and holds about what it held in 0.1.
+local ROOM = { 4.5, 5.6, 6.75 }
+function C.squaresPerCapacity() return ROOM[sv("BagRoom", 2)] or 5.6 end
 
---- Your own inventory's grid, with no bag (Pockets: 1 is 3 x 2, 2 is 4 x 3, 3 is 5 x 4).
-local POCKETS = { { 3, 2 }, { 4, 3 }, { 5, 4 } }
+--- Your own inventory's grid, with no bag (Pockets: 1 is 5 x 3, 2 is 6 x 5, 3 is 8 x 6;
+--- 0.1's 3 x 2, 4 x 3 and 5 x 4 in 0.2's finer squares).
+local POCKETS = { { 5, 3 }, { 6, 5 }, { 8, 6 } }
 function C.pockets()
     local p = POCKETS[sv("Pockets", 2)] or POCKETS[2]
     return p[1], p[2]
@@ -66,5 +69,17 @@ function C.dropOverflow() return sv("Overflow", 1) == 2 end
 
 --- Small things share a square (Share: a true/false option, on by default).
 function C.share() return sv("Share", true) == true end
+
+--- Shapes on (0.2)? Only with a ZeD-GUI whose grid hook draws them (ZeD.GridLayout.VERSION 2
+--- or later). An older ZeD-GUI draws blocks only: each shape then takes its box, as a block, so
+--- the add-on never breaks on it. With no ZeD loaded (a server, the tests) shapes count.
+function C.masks()
+    local GL = ZeD and ZeD.GridLayout
+    if GL then return (GL.VERSION or 1) >= 2 end
+    return true
+end
+
+--- The squares' size as a share of ZeD's own (0.2's finer squares)
+C.SCALE = 2 / 3
 
 return C

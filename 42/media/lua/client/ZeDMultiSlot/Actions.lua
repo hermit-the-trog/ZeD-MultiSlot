@@ -53,8 +53,10 @@ function A.arrange(inv, player)
 end
 
 -- ----------------------------------------------------------------------------
--- TURN: the remembered spot of the item's piece is flipped a quarter. If it
--- no longer fits there turned, the next layout finds it the first gap.
+-- TURN: the remembered spot of the item's piece turns a quarter clockwise. If
+-- it no longer fits there turned, the next layout finds it the first gap. A
+-- shape that looks the same half way round (a block, a straight run) comes
+-- back after two turns (ZMS.Pack.period).
 -- ----------------------------------------------------------------------------
 function A.turn(item, player)
     local inv = item and item:getContainer()
@@ -64,7 +66,10 @@ function A.turn(item, player)
     if not piece then return end
     local memory = L.memory(player, key)
     local m = memory[piece.key] or { x = 0, y = 0 }
-    memory[piece.key] = { x = m.x, y = m.y, r = (not m.r) or nil }
+    local per = ZMS.Pack.period(ZMS.Pack.base(piece))
+    local r = ZMS.Pack.turnOf(m) + 1
+    r = r - math.floor(r / per) * per
+    memory[piece.key] = { x = m.x, y = m.y, r = (r ~= 0) and r or nil }
     dirty(inv)
 end
 
@@ -88,8 +93,8 @@ local function onMenu(playerNum, context, items)
     local key = keyOf(inv, player)
     -- only for a container shown as a grid (in the list view sizes mean nothing)
     if not (key and ZeD.InventoryRenderer.isGridKey(key, player)) then return end
-    local w, h = ZMS.Sizes.of(item)
-    if w ~= h then context:addOption(getText("UI_ZMS_Turn"), item, A.turn, player) end
+    -- (Turn only for a shape that changes when turned: not a 1 x 1 or a square block)
+    if ZMS.Pack.period(ZMS.Shapes.pieceShape(item)) > 1 then context:addOption(getText("UI_ZMS_Turn"), item, A.turn, player) end
     context:addOption(getText("UI_ZMS_Arrange"), inv, A.arrange, player)
 end
 Events.OnFillInventoryObjectContextMenu.Add(onMenu)

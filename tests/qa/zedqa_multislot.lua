@@ -68,6 +68,7 @@ at(2, function()
     if not (cw() and cw():isVisible()) then ZeD_CharacterWindow.toggleBothPaired(pn) end
     SV.Rule = 1
     check(GL.active() ~= nil, "a grid layout provider is active", "VERSION " .. tostring(GL.VERSION))
+    check((GL.VERSION or 0) >= 2 and ZMS.Config.masks(), "0.2: ZeD-GUI's hook draws shapes (version 2)", "VERSION " .. tostring(GL.VERSION))
     check(ZeD.ItemRules and ZeD.ItemRules.any and ZeD.ItemRules.any() or false, "a rule is registered with ZeD.ItemRules")
     local found = false
     for _, g in ipairs(ZeD.Options and ZeD.Options.groups or {}) do if g.owner == "ZeDMultiSlot" then found = true end end
@@ -87,8 +88,11 @@ at(10, function()
     for _ = 1, 40 do give("Base.ShotgunShells") end
     R.bag = give("Base.Bag_Schoolbag")
     local S = ZMS.Sizes
-    if R.rifle then local w, h = S.of(R.rifle); check(w == 1 and h == 4, "rifle is 1 x 4", w .. "x" .. h) end
-    if R.axe then local w, h = S.of(R.axe); check(w == 2 and h == 4, "axe is 2 x 4 (the table)", w .. "x" .. h) end
+    local SH = ZMS.Shapes
+    if R.rifle then local m = SH.of(R.rifle); check(m.str == SH.FAMILIES.longrifle, "0.2: the hunting rifle is the long rifle", m.str) end
+    if R.axe then local m = SH.of(R.axe); check(m.str == SH.FAMILIES.axe and m.n == 10, "0.2: the axe is the axe shape, ten squares", m.str) end
+    if R.hammer then local m = SH.of(R.hammer); check(m.str == SH.FAMILIES.hammer, "0.2: the hammer is a T", m.str) end
+    if R.crowbar then local m = SH.of(R.crowbar); check(m.str == SH.FAMILIES.crowbar, "0.2: the crowbar is straight 4", m.str) end
     local shells = inv:getFirstTypeRecurse("Base.ShotgunShells")
     if shells then check(S.shareCount(shells) == 30, "shotgun shells share a square 30 to one", S.shareCount(shells)) end
     if R.bag then
@@ -105,10 +109,14 @@ at(60, function()
     check(last ~= nil and n > 0, "Sizes shown: the add-on laid the inventory out", n .. " items in cells, " .. tostring(last and last.cols) .. " across")
     if R.rifle and last then
         local pc = last.pieceOf[R.rifle]
-        check(pc ~= nil and pc.w * pc.h == 4, "the rifle's cell spans 4 squares")
+        check(pc ~= nil and pc.shape and pc.shape.n == 10, "0.2: the rifle's cell is its ten squares")
     end
     local Lz = layoutNow()
-    say("ZeD's layout of the column: " .. tostring(Lz ~= nil) .. (Lz and (" flat " .. tostring(Lz.flat) .. " cols " .. tostring(Lz.cols)) or ""))
+    say("ZeD's layout of the column: " .. tostring(Lz ~= nil) .. (Lz and (" flat " .. tostring(Lz.flat) .. " cols " .. tostring(Lz.cols) .. " cell " .. tostring(Lz.cell)) or ""))
+    if Lz then
+        check(Lz.shapes == true, "0.2: ZeD draws the column square by square")
+        check(R.axe ~= nil and Lz.geo[R.axe] ~= nil and Lz.geo[R.axe].n == 10, "0.2: the axe's drawing has its ten squares")
+    end
     pcall(function() Mouse.setXY(getCore():getScreenWidth() - 4, getCore():getScreenHeight() - 4) end)
 end)
 at(10, function() shot("1_sizes_shown") end)
@@ -117,7 +125,7 @@ at(10, function() shot("1_sizes_shown") end)
 at(10, function() SV.Rule = 2; relayout() end)
 at(60, function()
     local last = ZMS.Layout.last.player
-    check(last and last.limited and last.cols == 4 and last.rows == 3, "Space counts: the pockets are 4 x 3", last and (last.cols .. "x" .. last.rows))
+    check(last and last.limited and last.cols == 6 and last.rows == 5, "Space counts: the pockets are 6 x 5 (0.2's finer squares)", last and (last.cols .. "x" .. last.rows))
     local ok, why = ZMS.Rule.check(R.hammer or R.rifle, inv, p)
     say("the rule on one more thing into the full pockets: " .. tostring(ok) .. " | " .. tostring(why))
 end)

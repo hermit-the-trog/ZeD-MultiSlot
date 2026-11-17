@@ -8,12 +8,12 @@
 --   pockets, a bag, a shelf, a car trunk, the floor.
 --
 -- The rules
---   * Your own inventory (no bag): the Pockets world setting, 4 x 3 by default.
+--   * Your own inventory (no bag): the Pockets world setting, 6 x 5 by default.
 --   * The floor: no limit. Dropping must always work.
 --   * Everything else: from its capacity, the same number the game uses for
 --     weight (with the Organized or Disorganized trait already counted, so
 --     those traits give or take squares just as they give or take weight).
---     Squares = capacity x the Bag room setting (2.5 at Standard), laid out
+--     Squares = capacity x the Bag room setting (5.6 at Standard), laid out
 --     as close to square as we can, never more than MAX_COLS across.
 --
 -- How to change it in your own mod
@@ -33,7 +33,7 @@ ZMS = ZMS or {}
 ZMS.Grids = ZMS.Grids or {}
 local G = ZMS.Grids
 
-G.MAX_COLS = 10          -- the widest grid; a bigger container grows down
+G.MAX_COLS = 15          -- the widest grid; a bigger container grows down (0.2: 0.1's 10 in finer squares)
 G.UNLIMITED = 1000       -- rows for a container with no limit (the floor)
 
 --- A grid for a capacity: cols, rows.

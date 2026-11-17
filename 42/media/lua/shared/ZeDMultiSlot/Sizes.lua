@@ -15,6 +15,9 @@
 --      takes up 12 slots out of a 48 slot bag").
 --   2. The table: S.set("Base.Axe", 2, 4) wins over everything after it.
 --   3. Automatic: weapons by length, clothing folded, the rest by weight.
+--   0.2 (shaped items): Shapes.lua decides an item's shape and uses this file
+--   for the blocks (S.autoBlock, S.fromTable); S.of answers the box round the
+--   shape. Sizes here are in 0.1's squares and scaled to 0.2's (S.fine).
 --
 -- How to size your own mod's items
 --   From any Lua file of your mod that loads after this one (put
@@ -46,13 +49,16 @@ S.table = S.table or {}
 -- How many of one kind share a square: fullType -> count. Filled by S.setShare.
 S.shareTable = S.shareTable or {}
 
---- Size one item type by hand. w squares across, h down (each 1 to 8).
+--- Size one item type by hand (the 0.1 way: a block). w squares across, h down (each 1 to 8), in 0.1's
+--- squares: 0.2 scales them to its finer squares (S.fine), so a 0.1 mod's sizes keep their meaning.
+--- For a shape, use ZMS.Shapes.set.
 function S.set(fullType, w, h)
     if type(fullType) ~= "string" then return end
     w = math.max(1, math.min(8, math.floor(tonumber(w) or 1)))
     h = math.max(1, math.min(8, math.floor(tonumber(h) or 1)))
     S.table[fullType] = { w, h }
     S.clearCache()
+    if ZMS.Shapes and ZMS.Shapes.clearCache then ZMS.Shapes.clearCache() end
 end
 
 --- How many of this type share one square (1 = it never shares).
@@ -141,16 +147,46 @@ local function autoShape(item)
     return byWeight(wt)
 end
 
---- The item's size in squares: w, h (before the player turns it).
+-- ----------------------------------------------------------------------------
+-- 0.2: FINER SQUARES. A square is two thirds of 0.1's on each side, so a 0.1
+-- size of n squares is about n x 1.5 now (1 stays 1: a small thing keeps one
+-- square, its picture near 0.1's size). The numbers above stay in 0.1's squares
+-- (they read better), and so does S.set from 0.1 callers: both are scaled here.
+-- ----------------------------------------------------------------------------
+function S.fine(n)
+    n = math.max(1, math.floor(n or 1))
+    if n == 1 then return 1 end
+    return math.floor(n * 1.5)
+end
+
+--- A block for an item with no shape of its own (Shapes.lua's last rule), in 0.2's squares.
+function S.autoBlock(item)
+    local w, h = autoShape(item)
+    return S.fine(w), S.fine(h)
+end
+
+--- The hand-made 0.1 size of a type (S.set), in 0.2's squares; nil when it has none.
+function S.fromTable(ft)
+    local t = S.table[ft]
+    if not t then return nil end
+    return S.fine(t[1]), S.fine(t[2])
+end
+
+--- The item's box in squares: w, h (before the player turns it). 0.2: the box
+--- round its shape (Shapes.lua); a bag's own grid.
 function S.of(item)
     if not item then return 1, 1 end
+    if ZMS.Shapes and ZMS.Shapes.of then
+        local m = ZMS.Shapes.of(item)
+        return m.w, m.h
+    end
     local ft = try(item.getFullType, item) or "?"
     local c = cache[ft]
     if c then return c[1], c[2] end
     local w, h = holderShape(item)
     if not w then
-        local t = S.table[ft]
-        if t then w, h = t[1], t[2] else w, h = autoShape(item) end
+        w, h = S.fromTable(ft)
+        if not w then w, h = S.autoBlock(item) end
     end
     cache[ft] = { w, h }
     return w, h

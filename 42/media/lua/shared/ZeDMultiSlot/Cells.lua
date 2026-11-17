@@ -16,6 +16,7 @@
 -- ============================================================================
 
 require "ZeDMultiSlot/Sizes"
+require "ZeDMultiSlot/Shapes"
 
 ZMS = ZMS or {}
 ZMS.Cells = ZMS.Cells or {}
@@ -40,7 +41,8 @@ end
 
 --- items: a list of InventoryItem; player: whose; own: true for the player's
 --- own inventory (only there do worn, held and belt things go aside).
---- Returns pieces, aside. Each piece: { key, rep, items, w, h }.
+--- Returns pieces, aside. Each piece: { key, rep, items, w, h, shape } (0.2: shape is the item's
+--- shape, Shapes.lua; w, h its box).
 function Cells.build(items, player, own)
     local pieces, aside = {}, {}
     local open = {}   -- fullType -> the sharing piece still filling up
@@ -54,9 +56,9 @@ function Cells.build(items, player, own)
             if p and #p.items < n then
                 p.items[#p.items + 1] = item
             else
-                local w, h = Sizes.of(item)
+                local m = ZMS.Shapes.pieceShape(item)
                 -- the key is the first item's id: the memory of where the player put it
-                p = { key = "i" .. idOf(item), rep = item, items = { item }, w = w, h = h }
+                p = { key = "i" .. idOf(item), rep = item, items = { item }, w = m.w, h = m.h, shape = m }
                 pieces[#pieces + 1] = p
                 if ft then open[ft] = p end
             end

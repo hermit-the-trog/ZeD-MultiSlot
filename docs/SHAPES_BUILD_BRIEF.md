@@ -117,4 +117,42 @@ needs hook version 2 live on the Workshop, or it shows blocks). The director app
 
 ## Calls made (Build fills this in)
 
--
+Build, Nov 16 2026 night. Everything below is reversible; none of it changes an approved shape.
+
+- **ZeD-GUI release:** hook version 2 is in ZeD-GUI 0.3.0-beta19 (not yet live). Multi-Slot 0.2 needs beta 19 up
+  on the Workshop first; with beta 17 or 18 it runs on blocks (each shape's box), never breaks.
+- **Tint:** always on in the shaped grid, as recommended. The Item-colored tiles setting still governs ZeD's own plain
+  tiles. Gray items take the soft neutral gray tint (the director's tile pick of Nov 16); an item with no baked color
+  (most other mods' items) keeps the plain tile.
+- **Square size:** two thirds of ZeD's square on each side. The picture is ZeD's own picture size, held to at most
+  80 percent of the square so it keeps a margin.
+- **Lines:** the gaps between a shape's squares are its tint one shade darker (80 percent); the outer outline is the
+  tint at 45 percent, dark on every theme.
+- **Labels:** the weight sits top right of the top row's run of squares (a one-wide shape: on its last square). The
+  condition strip, the stack count and the read mark sit on the last square (bottom row, rightmost), so the picture
+  stays clear. The controller's focus mark and the waiting-to-move bar sit on the first square.
+- **Turning:** a quarter turn clockwise each press (R, the wheel, pad A, the menu's Turn); an axe has four
+  positions, a block or a straight run two, a 1 x 1 or a square none (the menu hides Turn for those).
+- **Old spots:** 0.1 spots are forgotten once (a version stamp in the character's mod data); the first layout
+  places things fresh. Nothing leaves a bag.
+- **Finer grid numbers:** Bag room 4.5 / 5.6 / 6.75 squares per unit (2.25 times 0.1's), Pockets 5 x 3, 6 x 5,
+  8 x 6, the widest grid 15. 0.1 block sizes times 1.5 (1 stays 1, halves round down); ZMS.Sizes.set callers are
+  scaled the same, so a 0.1 mod's sizes keep their meaning.
+- **Automatic rule details:** guns held in two hands: sawed-off to the short shotgun, range 25 or more (or over
+  4.5 kg) to the long rifle, the rest the rifle; one hand: revolver, magnum or over 1.2 kg to the revolver, the
+  rest the pistol. Axe type: a pick to the pickaxe, two-handed to the axe, else the hatchet. Blunt: sledge to the
+  sledgehammer, hammer or mallet to the hammer (two-handed and 4 kg or more: the sledgehammer). Straight lengths:
+  spear type or a two-hander reaching 1.6 is 7, other two-handers 5, light short small blades 2, reach 1.2 or over
+  1.5 kg is 4, over 0.6 kg is 3, else 2. (A straight 3 sits between the approved 2 and 4 for screwdriver-sized
+  things.)
+- **Hand-made list:** the full shotgun takes the rifle shape, the hunting rifle the long rifle, sawn-offs the short
+  shotgun. Shovels, the hoe, brooms, mops and fishing rods straight 7; umbrellas straight 5; rakes a long T; guitars
+  an upside-down T (the body at the foot); the saucepan and pans the hatchet shape (pan and handle). The rest of
+  0.1's table became blocks in the finer squares.
+- **Controller moves:** the D-pad still moves between items by each shape's box (the focus mark is on its first
+  square). QA to watch whether a small thing in an axe's hole is easy to reach.
+- **Safety:** a shape wider than its grid draws as a block cut to the grid, so a very narrow column never breaks.
+- **Tests:** tests/shapes_test.lua (82 checks: every approved pattern letter for letter, turning, the automatic rule,
+  the hand list, 0.1's sizes, the version 1 fallback), pack_test.lua grows the mask cases, narrow_test.lua passes;
+  ZeD-GUI's grid_layout_sim.lua grows a version 2 section (the outline closes all round, the holes take no click).
+  Every file parses with the game's own Kahlua compiler.

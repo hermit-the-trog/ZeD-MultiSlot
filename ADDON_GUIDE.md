@@ -16,10 +16,11 @@ An add-on never reaches into ZeD's private code (its `local` functions, its wind
 | `42/media/sandbox-options.txt` | The world settings (the rule, bag room, pockets...) | Making sandbox options |
 | `42/media/lua/shared/Translate/EN/*.json` | Every word the player sees | Translations, `getText` with `%1` |
 | `shared/ZeDMultiSlot/Config.lua` | Reads the world settings | `SandboxVars`, and why to read them late |
-| `shared/ZeDMultiSlot/Sizes.lua` | An item's size in squares | Working data out from the game's item fields; a public call other mods can use |
-| `shared/ZeDMultiSlot/SizeTable.lua` | Hand-made sizes | Overriding by table |
+| `shared/ZeDMultiSlot/Shapes.lua` | An item's shape (0.2): the six families and the automatic rule | Working data out from the game's item fields; a public call other mods can use |
+| `shared/ZeDMultiSlot/Sizes.lua` | The blocks (by weight, clothing folded) and sharing a square | Scaling an old API so its callers keep working |
+| `shared/ZeDMultiSlot/SizeTable.lua` | The hand-made shapes | Overriding by table |
 | `shared/ZeDMultiSlot/Grids.lua` | A container's grid | Wrapping a function to change it |
-| `shared/ZeDMultiSlot/Pack.lua` | The packing puzzle | Keeping logic apart from the game so it can be tested (`tests/pack_test.lua`) |
+| `shared/ZeDMultiSlot/Pack.lua` | The packing puzzle, shapes and their turns | Keeping logic apart from the game so it can be tested (`tests/pack_test.lua`, `tests/shapes_test.lua`) |
 | `shared/ZeDMultiSlot/Cells.lua` | Items into pieces (sharing, worn things) | Java lists from Lua |
 | `shared/ZeDMultiSlot/Rule.lua` | The new rule, enforced | **Hooking the game**: wrapping `ISInventoryTransferAction:isValid` |
 | `client/ZeDMultiSlot/Options.lua` | The player's options, in ZeD setup | **New options in ZeD**: `PZAPI.ModOptions` + `ZeD.Options.addGroup` |
@@ -111,6 +112,12 @@ Things worth knowing, from ZeD's own header (`42/media/lua/client/ZeD/GridLayout
 - `flat = true` matters. Without it, a player who sorts by category gets a grid per category that ZeD packs itself, and the drag ghost and the controller's place mode only work in a single grid.
 - A cell with no `x`/`y` goes in the first free square that fits; a listed item in no cell gets a square of its own. You can't lose an item by forgetting it.
 - Check the version before you register: `(ZeD.GridLayout.VERSION or 0) >= 1`.
+- Version 2 (ZeD-GUI 0.3.0-beta19) adds shaped cells: a cell's `mask` (its squares row by row, `"XXX/XXX/X../X.."`;
+  the holes in its box are free for other cells), `shapes = true` (every cell drawn square by square, tinted, the
+  picture in its first square), `scale` (smaller squares than ZeD's; this add-on uses two thirds), `ctx.avail`,
+  `ctx.cell`, `ctx.gap` and `ZeD.GridLayout.colsAt(ctx, scale)`, and a third answer from `dragShape` (the mask as it
+  lies) that `canPlace` receives as its seventh argument. This add-on checks the version and sends blocks to a
+  version 1 ZeD-GUI (`ZMS.Config.masks()`), so it never asks for more than ZeD has.
 - Every provider call is guarded by ZeD: an error in yours is logged once and ZeD falls back to its own grid.
 - R turns a dragged item, but the game also hears R (Reload, by default). The wheel and the menu's Turn don't have that problem.
 
@@ -189,4 +196,4 @@ Every word the player sees comes from `Translate/EN/UI.json` (`UI_...` keys) or 
 
 ## 8. Make your own
 
-Start from this folder: copy it, rename `ZeDMultiSlot` everywhere (the mod id, the Lua folder, the `UI_ZMS_` keys), keep the parts you need. To change only the sizes, you don't need an add-on at all: a mod of yours can call `ZMS.Sizes.set("MyMod.Thing", 2, 3)` (see `SizeTable.lua`).
+Start from this folder: copy it, rename `ZeDMultiSlot` everywhere (the mod id, the Lua folder, the `UI_ZMS_` keys), keep the parts you need. To change only the shapes, you don't need an add-on at all: a mod of yours can call `ZMS.Shapes.set("MyMod.Thing", "XX/XX/X./X.")` (see `SizeTable.lua` and the families in `Shapes.lua`). 0.1's `ZMS.Sizes.set("MyMod.Thing", 2, 3)` still makes a block.
