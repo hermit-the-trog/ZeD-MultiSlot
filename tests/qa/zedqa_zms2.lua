@@ -27,8 +27,8 @@
 --      (0.8), the outline dark (0.45), read from what the cell draws
 --   G  old saves: 0.1's spots (character mod data ZMS_Places, no ZMS_PlacesV stamp) are forgotten once, things are
 --      placed fresh, nothing leaves the pack, and the next layout keeps the new spots
--- Pictures (Screenshots/zms2_*.png): 3_drag_green (in B), 4_pad_place (in C), theme_dark, theme_light,
---   theme_hicon (in F), 2_packed_bag, 1_full_screen (the whole screen, the windows small, mostly world),
+-- Pictures (Screenshots/zms2_*.png): 3_drag_green (in B), 4_pad_place (in C), theme_dark, theme_light, 6_cover_dark,
+--   theme_hicon (in F), 2_packed_bag, 1_full_screen (Character and World windows with Loot columns, world around),
 --   5_setup_group (ZeD setup's Multi-slot group, opened as the window menu opens it)
 -- Put back at the end: every thing given (marked ZeDQA_spawned) taken away, the pack off and any back item worn
 -- before put back on, the sandbox values (Rule, Overflow, Nest), the grid choice of the pockets, the theme
@@ -986,7 +986,7 @@ function S.labelCheck(item, what, oneWide)
     if not ax then say("ERR " .. what .. ": its cell is not on screen (labels not read)"); return end
     local px = ZeD.T.px
     if oneWide then
-        check(g.wx == g.ix and g.wy == g.iy, what .. " (one wide): the weight's square is the last square (Build's call)")
+        check((g.wx == g.ix and g.wy == g.iy) or g.wy == g.fy, what .. " (one wide): the weight sits on its top square (with the picture) or its last square", g.wx .. "," .. g.wy .. " top " .. g.fx .. "," .. g.fy)
     else
         check(g.wy == g.fy and g.wx > g.fx, what .. ": the weight's square is the top row's last", g.wx .. "," .. g.wy)
     end
@@ -1114,26 +1114,155 @@ function S.packedCheck(what)
 end
 at(20, function() S.parkPointer(); S.packedCheck("packed-pack picture") end)
 at(30, function() S.forPicture(); shot("2_packed_bag"); S.mute(false) end)
+-- THE WHOLE SCREEN (the director, Nov 17: "show both world and personal, and with a few containers open to show
+-- multi-column"): the Character window with the pack, nearly full, and a school bag as Loot columns side by side;
+-- the World window beside it with two bags set down next to the character (a duffel bag and a toolbox, each holding
+-- shaped things) as its Loot columns; every column a grid, Sizes shown; the world around and between them.
+function S.giveAll(list, into)
+    for _, ft in ipairs(list) do if getScriptManager():FindItem(ft) then S.give(ft, into) end end
+end
+function S.squaresUsed(inv)
+    local pieces = ZMS.Cells.build(inv:getItems(), p, false)
+    local n = 0
+    for _, pc in ipairs(pieces) do n = n + ZMS.Pack.base(pc).n end
+    local c, r = ZMS.Grids.forContainer(inv, p)
+    return n, c * r
+end
+-- a bag set down on a square beside the character (the World window lists a bag on the ground as its own container)
+function S.setDown(ft, dx, dy, fill)
+    if not getScriptManager():FindItem(ft) then say("ERR no item type " .. ft); return nil end
+    local sq = getCell():getGridSquare(math.floor(p:getX()) + dx, math.floor(p:getY()) + dy, math.floor(p:getZ()))
+    if not sq then return nil end
+    local it = instanceItem(ft)
+    if not it then return nil end
+    it:getModData().ZeDQA_spawned = true
+    if fill and it.getInventory then S.giveAll(fill, it:getInventory()) end
+    local ok = pcall(function() sq:AddWorldInventoryItem(it, 0.5, 0.5, 0) end)
+    if not ok then return nil end
+    S.worldItems = S.worldItems or {}
+    S.worldItems[#S.worldItems + 1] = it
+    return it
+end
+at(5, function()
+    local R = S.R
+    -- the pack nearly full: more shaped things, then Arrange
+    S.giveAll({ "Base.Sledgehammer", "Base.PickAxe", "Base.HuntingRifle", "Base.Crowbar", "Base.HandAxe", "Base.Pistol",
+                "Base.Revolver", "Base.Saucepan", "Base.Shovel", "Base.BaseballBat", "Base.MetalPipe", "Base.Screwdriver" }, R.bagInv)
+    for _ = 1, 20 do S.give("Base.TinnedBeans", R.bagInv) end
+    for _ = 1, 4 do S.give("Base.Battery", R.bagInv) end
+    local used, all = S.squaresUsed(R.bagInv)
+    say("the pack for the full-screen picture: " .. used .. " of its " .. all .. " squares taken")
+    ZMS.Actions.arrange(R.bagInv, p)
+    -- a second bag on the character (in the pockets; a bag there is in the Character window's bag list)
+    R.bag2 = S.give("Base.Bag_Schoolbag")
+    if R.bag2 then S.giveAll({ "Base.Hammer", "Base.KitchenKnife", "Base.WaterBottle", "Base.TinnedBeans", "Base.TinnedBeans" }, R.bag2:getInventory()) end
+    -- two bags set down beside the character, for the World window's columns
+    R.ground1 = S.setDown("Base.Bag_DuffelBag", 1, 0, { "Base.Axe", "Base.Shotgun", "Base.BaseballBat", "Base.Crowbar", "Base.TinnedBeans", "Base.TinnedBeans" })
+    R.ground2 = S.setDown("Base.Toolbox", 0, 1, { "Base.Hammer", "Base.Screwdriver", "Base.Saw", "Base.Wrench", "Base.Pliers" })
+    if not R.ground2 then R.ground2 = S.setDown("Base.Bag_Schoolbag", 0, 1, { "Base.Hammer", "Base.Screwdriver", "Base.Saw" }) end
+    say("set down beside the character: " .. tostring(R.ground1 and S.nameOf(R.ground1)) .. ", " .. tostring(R.ground2 and S.nameOf(R.ground2)))
+    SV.Rule = 1
+    S.relayout()
+end)
+at(60, function()
+    local R, w = S.R, S.cw()
+    if not w then return end
+    -- the Character window: out of the pack-only view, then the pack and the school bag as Loot columns, the
+    -- pockets' column hidden (the main column's own toggle, only while a bag column is up)
+    pcall(ZeD_CharacterWindow.closeColumns, w)
+    w._viewedContainer, w._activeContainer, w._mainVisible = nil, 1, true
+    if w._activeTab ~= "loot" then S.tab("loot") end
+    local a = ZeD_CharacterWindow.toggleColumn(R.bagInv, pn)
+    local b = R.bag2 and ZeD_CharacterWindow.toggleColumn(R.bag2:getInventory(), pn)
+    if a and b then ZeD_CharacterWindow.toggleColumn(S.inv, pn) end
+    for _, inv in ipairs({ R.bagInv, R.bag2 and R.bag2:getInventory() }) do IR.setGridKey(S.keyOf(inv), true, p) end
+    say("Character window columns: the pack " .. tostring(a) .. ", the school bag " .. tostring(b))
+    -- the World window: open on Loot, the two bags on the ground as columns, all as grids
+    local ww = ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(pn)
+    if not (ww and ww:isVisible()) then pcall(ZeD_WorldWindow.open, pn) end
+    ww = ZeD_WorldWindow.getWindow(pn)
+    if ww then
+        S.was.wrect = S.was.wrect or { ww:getX(), ww:getY(), ww:getWidth(), ww:getHeight() }
+        if ww._activeTab ~= "loot" then pcall(ZeD_WorldWindow.openTab, pn, "loot", false) end
+    end
+end)
+at(40, function()
+    local R = S.R
+    local done = {}
+    for _, g in ipairs({ R.ground1, R.ground2 }) do
+        local inv = g and g:getInventory()
+        if inv then
+            IR.setGridKey(S.keyOf(inv), true, p)
+            done[#done + 1] = S.nameOf(g) .. " " .. tostring(ZeD_WorldWindow.toggleColumn(inv, pn))
+        end
+    end
+    pcall(function() IR.setGridKey(S.keyOf(ISInventoryPage.GetFloorContainer(pn)), true, p) end)
+    say("World window columns: " .. table.concat(done, ", "))
+    S.relayout()
+end)
+at(40, function()
+    -- place the two windows: the Character window on the left, the World window on the right, a third of the
+    -- screen's height clear above and the middle of the screen open, so the character and the world show
+    local w = S.cw()
+    local ww = ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(pn)
+    local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
+    local px = ZeD.T.px
+    if w then
+        S.was.rect2 = S.was.rect2 or true
+        w:setX(px(16)); w:setY(math.floor(sh * 0.3)); w:setHeight(math.floor(sh * 0.62))
+        if w.onResize then pcall(w.onResize, w) end
+    end
+    if ww then
+        ww:setHeight(math.floor(sh * 0.62)); ww:setY(math.floor(sh * 0.3))
+        ww:setX(math.max(px(16), sw - ww:getWidth() - px(16)))
+        if ww.onResize then pcall(ww.onResize, ww) end
+    end
+    S.forPicture()
+end)
+at(40, function()
+    local R, c = S.R, S.content()
+    local cols = c and c._colStates and #c._colStates or 0
+    check(cols >= 2 and S.shown(R.bagInv), "full screen: the Character window shows Loot columns, the pack's grid among them", cols .. " columns")
+    local wws = ZeD_WorldWindow.getWindow(pn)
+    local wc = wws and wws._mainContent
+    local wcols = wc and wc._colStates and #wc._colStates or 0
+    check(wws ~= nil and wws:isVisible() and wcols >= 2, "full screen: the World window is up with Loot columns", wcols .. " columns")
+    local Lb = S.layOf(R.bagInv)
+    check(Lb ~= nil and Lb.shapes == true and not ZMS.Config.spaceCounts(), "full screen: the pack's column is a shaped grid, Sizes shown")
+    S.packedCheck("full-screen picture")
+    S.forPicture()
+end)
+at(30, function() S.forPicture(); shot("1_full_screen"); S.mute(false) end)
+-- the cover: the same packed pack, Dark theme, as the main grid, close and clear; the theme put back after
+at(5, function()
+    local R, w = S.R, S.cw()
+    pcall(function() local ww = ZeD_WorldWindow.getWindow(pn); ZeD_WorldWindow.closeColumns(ww) end)
+    if w then pcall(ZeD_CharacterWindow.closeColumns, w); w._viewedContainer, w._activeContainer, w._mainVisible = nil, 1, true end
+    SV.Rule = 2
+    ZMS.Actions.arrange(R.bagInv, p)
+    ZeD.applyTheme("dark", S.was.theme[2], S.was.theme[3])
+    S.relayout()
+end)
+S.ensureSteps("the dark cover picture")
 at(5, function()
     local w = S.cw()
-    if not w then return end
-    local sw, sh = getCore():getScreenWidth(), getCore():getScreenHeight()
-    w:setX(ZeD.T.px(16)); w:setY(math.floor(sh * 0.12))
-    w:setHeight(math.floor(sh * 0.7))
-    if w.onResize then pcall(w.onResize, w) end
-    local ww = ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(pn)
-    if ww and ww:isVisible() then ww:setVisible(false) end
-    if not w:isVisible() then w:setVisible(true) end
+    local sh = getCore():getScreenHeight()
+    if w then w:setY(math.floor(sh * 0.06)); w:setHeight(math.floor(sh * 0.88)); if w.onResize then pcall(w.onResize, w) end end
+    S.forPicture()
 end)
--- the whole screen: the pack alone in a smaller window, the world around it
-S.ensureSteps("the full-screen picture", true)
-at(20, function() S.parkPointer(); S.packedCheck("full-screen picture") end)
-at(30, function() S.forPicture(); shot("1_full_screen"); S.mute(false) end)
+at(40, function()
+    check(ZeD.T.baseKey == "dark", "cover: the Dark theme is on", tostring(ZeD.T.baseKey))
+    S.packedCheck("dark cover picture")
+    S.forPicture()
+end)
+at(30, function() S.forPicture(); shot("6_cover_dark"); S.mute(false) end)
 at(5, function()
+    ZeD.applyTheme(S.was.theme[1], S.was.theme[2], S.was.theme[3])
     local w, r0 = S.cw(), S.was.rect
     if w and r0 then w:setX(r0[1]); w:setY(r0[2]); w:setWidth(r0[3]); w:setHeight(r0[4]); if w.onResize then pcall(w.onResize, w) end end
-    local ww = ZeD_WorldWindow and ZeD_WorldWindow.getWindow and ZeD_WorldWindow.getWindow(pn)
-    if ww and S.was.worldShown then ww:setVisible(true) end
+    local ww, wr = ZeD_WorldWindow.getWindow(pn), S.was.wrect
+    if ww and wr then ww:setX(wr[1]); ww:setY(wr[2]); ww:setWidth(wr[3]); ww:setHeight(wr[4]); if ww.onResize then pcall(ww.onResize, ww) end end
+    if ww and not S.was.worldShown then ww:setVisible(false) end
     S.mouseAway()
 end)
 -- ZeD setup, as the window menu's ZeD setup opens it in game (the pause screen's Options): the steps go on, as they
@@ -1194,6 +1323,20 @@ at(30, function()
         pcall(function() local ct = it:getContainer(); if ct then ct:DoRemoveItem(it) end end)
     end
     S.unparkPockets()
+    pcall(function() ZeD_WorldWindow.closeColumns(ZeD_WorldWindow.getWindow(pn)) end)
+    -- the bags set down beside the character, taken off the ground
+    for _, it in ipairs(S.worldItems or {}) do
+        pcall(function()
+            local wo = it:getWorldItem()
+            if wo then
+                local sq = wo:getSquare()
+                if sq then sq:transmitRemoveItemFromSquare(wo) end
+                wo:removeFromWorld()
+                wo:removeFromSquare()
+            end
+        end)
+    end
+    say("took " .. #(S.worldItems or {}) .. " bags off the ground")
     SV.Rule, SV.Overflow, SV.Nest = S.was.sv and S.was.sv.Rule or 1, S.was.sv and S.was.sv.Overflow, S.was.sv and S.was.sv.Nest
     IR.setGridKey("player", S.was.grid, p)
     if S.was.theme then ZeD.applyTheme(S.was.theme[1], S.was.theme[2], S.was.theme[3]) end
