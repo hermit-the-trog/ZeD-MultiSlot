@@ -17,7 +17,8 @@ OUT = os.path.join(REPO, "workshop", "gallery")
 # (out name, capture, crop box or None for the whole picture)
 PICS = [
     # 0.2 shaped items (QA's overnight 4K captures, Nov 17 2026): the whole game screen first, as the director asked
-    ("1_full_screen.png", "zms2_1_full_screen.png", None),
+    # Steam takes 2 MB at most (the director, Nov 18 2026): the full screen goes 2560 wide as a JPG, 1.8 MB
+    ("1_full_screen.jpg", "zms2_1_full_screen.png", None),
     ("2_packed_bag.png", "zms2_2_packed_bag.png", (1100, 0, 2720, 740)),
     ("3_drag_outline.png", "zms2_3_drag_green.png", (1100, 0, 2720, 780)),
     ("4_pad_place.png", "zms2_4_pad_place.png", (720, 0, 2720, 760)),
@@ -30,5 +31,9 @@ if __name__ == "__main__":
         im = Image.open(os.path.join(SHOTS, src)).convert("RGB")
         if box:
             im = im.crop(box)
-        im.save(os.path.join(OUT, name))
+        if name.endswith(".jpg"):
+            im = im.resize((2560, round(im.size[1] * 2560 / im.size[0])), Image.LANCZOS)
+            im.save(os.path.join(OUT, name), "JPEG", quality=95, subsampling=0, optimize=True)
+        else:
+            im.save(os.path.join(OUT, name))
         print(name, im.size)
