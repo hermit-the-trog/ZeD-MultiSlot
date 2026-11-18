@@ -124,10 +124,25 @@ function L.layout(ctx)
         -- (Nov 18 2026: a bag's grid wider than its column wraps to the column, its squares kept whole: the same
         -- number of squares, a full last row (so up to a row's worth more), never squares shrunk to fit. The
         -- director picked square size over grid shape ("big enough ... to see things at a glance", "taller grids").)
-        local n = cols * rows
-        cols = math.max(2, fit)
-        rows = math.ceil(n / cols)
-        rewrapped = true
+        -- (never narrower than its widest thing needs, at its narrowest turn: everything the bag holds fits the
+        -- wrapped grid too. QA zms7 at the Deck: a purse's 6-wide block in a pack wrapped to 5 went to Overflow.
+        -- Then the squares shrink a little, as before, only as far as that thing needs.)
+        local need = 2
+        local turns = O.turnToFit()
+        for _, pc in ipairs(pieces) do
+            local narrow = Pack.shapeOf(pc, 0).w
+            if turns then
+                for r = 1, Pack.period(Pack.base(pc)) - 1 do narrow = math.min(narrow, Pack.shapeOf(pc, r).w) end
+            end
+            if narrow > need then need = narrow end
+        end
+        local wrapTo = math.min(cols, math.max(fit, need))
+        if wrapTo < cols then
+            local n = cols * rows
+            cols = wrapTo
+            rows = math.ceil(n / cols)
+            rewrapped = true
+        end
     end
 
     local memory = L.memory(player, ctx.key)

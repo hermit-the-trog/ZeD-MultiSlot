@@ -90,4 +90,8 @@ for _ in ipairs(r.overflow and r.overflow.cells or r.overflow or {}) do over = o
 check(placed + over >= #pieces, "nothing lost when wrapped (" .. placed .. " placed, " .. over .. " in Overflow)")
 r = layFit(5)
 check(L.last.bag.cols == 5 and L.last.bag.rows == 3, "wide again: back to 5 x 3")
+-- (QA zms7, the Deck: a 6-wide purse block went to Overflow in a pack wrapped to 5.) Never narrower than the widest
+-- thing at its narrowest turn: here the 3 x 3 crate, so a 2-wide column still wraps to 3.
+r = layFit(2)
+check(L.last.bag.cols == 3 and L.last.bag.rows == 5, "a 2-wide column: wrapped to 3 x 5, the crate's width (" .. L.last.bag.cols .. " x " .. L.last.bag.rows .. ")")
 print(fails == 0 and "ALL PASS" or (fails .. " FAILED"))

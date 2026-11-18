@@ -678,6 +678,46 @@ function S.dShow(job, i)
     local sc = c and c._scroll
     if sc and sc.setScrollPos then pcall(function() sc:setScrollPos(math.min(1, (i - 1) / 10)) end) end
 end
+-- (Nov 18 2026, QA zms7: the wrapped pack is taller than the view, on the Deck most of all.) Bring a thing's first
+-- square into view before reading what it draws: up to 12 steps a tenth of the view apart, as S.dShow does for drags.
+-- get: a function giving the thing (it may be found only when the steps run). S.scrollTop puts the view back.
+function S.bring(name, get)
+    local job = { name = name, get = get }
+    for i = 1, 12 do
+        local ii = i
+        at(3, function() S.dShow(job, ii) end)
+    end
+    at(1, function() if not job.shown then say(name .. ": not brought into view") end end)
+end
+function S.scrollTop()
+    local c = S.content()
+    local sc = c and c._scroll
+    if sc and sc.setScrollPos then pcall(function() sc:setScrollPos(0) end) end
+end
+-- For a picture: the things it must show put at the top of the pack, packed tight among themselves, as a player
+-- would put them; everything else fills in round them (the layout places remembered spots first). The view at its top.
+function S.stageTop(inv, keys)
+    local R = S.R
+    local key = S.keyOf(inv)
+    local last = ZMS.Layout.last[key]
+    if not last then say("ERR the pack has no layout (picture not staged)"); return end
+    local pcs, seen = {}, {}
+    for _, k in ipairs(keys) do
+        local it = R[k]
+        local pc = it and it:getContainer() == inv and last.pieceOf[it]
+        if pc and not seen[pc] then seen[pc] = true; pcs[#pcs + 1] = pc end
+    end
+    local res = ZMS.Pack.place(pcs, { cols = last.cols, rows = last.rows, arrange = true, turnFit = true, squares = last.squares })
+    local mem = {}
+    for _, pl in ipairs(res.placed) do mem[pl.piece.key] = { x = pl.x, y = pl.y, r = (pl.r ~= 0) and pl.r or nil } end
+    local md = p:getModData()
+    md.ZMS_Places = md.ZMS_Places or {}
+    md.ZMS_Places[key] = mem
+    ZMS.Layout.arrangeNext[key] = nil   -- (an Arrange still waiting would forget this)
+    S.scrollTop()
+    S.relayout()
+    say("staged at the top of the pack (" .. last.cols .. " across): " .. table.concat(keys, ", ") .. " (" .. #res.placed .. " placed)")
+end
 function S.drag(job)
     job.shown = false
     for i = 1, 12 do
@@ -1033,7 +1073,7 @@ at(10, function()
     S.mouseAway()
 end)
 S.ensureSteps("labels", true)
-at(20, function() S.parkPointer(); S.recStart() end)
+at(20, function() S.parkPointer() end)
 -- (Nov 18 2026, the director: "move status and numbers back to icon tile". The weight, the condition strip and a
 -- stack's count are all on the shape's FIRST square, the picture's, laid out as ZeD's own tile; the other squares
 -- carry only the tint and the lines. Read from what the cell draws, with a little slack for the outline.)
@@ -1062,7 +1102,6 @@ function S.labelCheck(item, what)
     else say("not read: " .. what .. "'s condition strip (no rect at the picture's square's foot; see the pictures)") end
 end
 at(3, function()
-    S.recStop()
     local R = S.R
     do  -- (Nov 18 2026, the director's "taller grids": the pack's own grid, at most 8 across, keeps its squares;
         -- a grid wider than the column wraps to it, never shrinks: QA zms6 had 67 px at 4K and 21 at the Deck)
@@ -1076,15 +1115,28 @@ at(3, function()
                            "Space counts: the wrapped grid has the pack's squares, plus less than a row",
                            last.cols .. " x " .. last.rows .. " for " .. c0 .. " x " .. r0) end
     end
-    S.labelCheck(R.axe, "axe")
-    S.labelCheck(R.hammer, "hammer")
-    S.labelCheck(R.knife, "knife")
-    local L = S.layOf(R.bagInv)
-    local rep = nil
+end)
+-- each thing brought into view, then what it draws recorded and read
+for _, k in ipairs({ "axe", "hammer", "knife" }) do
+    local kk = k
+    S.bring(kk, function() return S.R[kk] end)
+    at(20, function() S.parkPointer(); S.recStart() end)
+    at(3, function() S.recStop(); S.labelCheck(S.R[kk], kk) end)
+end
+function S.sharedRep()
+    local L = S.layOf(S.R.bagInv)
     for _, it in ipairs(L and L.list or {}) do
         local st = L.stacks[it]
-        if not rep and st and st.count > 1 and L.kind[it] == "grid" then rep = it end
+        if st and st.count > 1 and L.kind[it] == "grid" then return it end
     end
+    return nil
+end
+S.bring("the shared square", S.sharedRep)
+at(20, function() S.parkPointer(); S.recStart() end)
+at(3, function()
+    S.recStop()
+    local L = S.layOf(S.R.bagInv)
+    local rep = S.sharedRep()
     if not rep then say("ERR no shared square in the pack (the count not read)"); return end
     local ax, cy, g = S.cellAt(L, rep)
     if not ax then say("ERR the shared square is not on screen"); return end
@@ -1094,6 +1146,7 @@ at(3, function()
     end
     if hit then check(true, "the count " .. s .. " is drawn on the picture's square (" .. S.nameOf(rep) .. ")") else say("not read: the count " .. s .. " (not drawn by drawText on the picture's square; see the pictures)") end
 end)
+at(1, function() S.scrollTop() end)
 
 -- ---------------------------------------------------------------------------
 -- F. themes: Dark, Light, High contrast
@@ -1119,11 +1172,12 @@ S.ensureSteps("themes", true)
 for _, base in ipairs({ "dark", "light", "hicon" }) do
     local bk = base
     at(10, function() ZeD.applyTheme(bk, S.was.theme[2], S.was.theme[3]); S.mouseAway() end)
+    S.bring("the axe (theme " .. bk .. ")", function() return S.R.axe end)
     at(40, function() S.recStart() end)
     at(3, function() S.themeCheck(bk) end)
     at(30, function() S.forPicture(); shot("theme_" .. bk); S.mute(false) end)
 end
-at(5, function() ZeD.applyTheme("dark", S.was.theme[2], S.was.theme[3]) end)   -- (back to Dark for the pictures)
+at(5, function() ZeD.applyTheme("dark", S.was.theme[2], S.was.theme[3]); S.scrollTop() end)   -- (back to Dark for the pictures)
 
 -- ---------------------------------------------------------------------------
 -- G. an old 0.1 save: spots with no version stamp
@@ -1181,7 +1235,8 @@ function S.packedCheck(what, keys)
     for _, k in ipairs(keys) do if S.R[k] and S.R[k]:getContainer() == S.R.bagInv and not S.zone(S.R[k]) then miss[#miss + 1] = k end end
     check(#miss == 0, what .. ": the pack's " .. table.concat(keys, ", ") .. " are on screen", table.concat(miss, ", "))
 end
-at(20, function() S.parkPointer(); S.packedCheck("packed-pack picture") end)
+at(10, function() S.stageTop(S.R.bagInv, { "axe", "rifle", "bat1", "hammer", "pistol" }) end)
+at(30, function() S.parkPointer(); S.packedCheck("packed-pack picture") end)
 at(30, function() S.forPicture(); shot("2_packed_bag"); S.mute(false) end)
 -- THE WHOLE SCREEN (the director, Nov 17: "show both world and personal, and with a few containers open to show
 -- multi-column"; retake: within the weight limits, nothing in Overflow, no debug overlay, the pack wider): Dark; the
@@ -1435,6 +1490,7 @@ at(5, function()
     local w = S.cw()
     local _ = w
     -- (the default place and size, as for the full screen: nothing sized by hand)
+    S.stageTop(S.R.bagInv, { "axe", "rifle", "bat1", "hammer", "pistol" })
     S.showcase()
 end)
 at(40, function()
