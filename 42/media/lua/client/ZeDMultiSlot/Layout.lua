@@ -112,11 +112,22 @@ function L.layout(ctx)
     local cols, rows, limited
     if space then cols, rows, limited = G.forContainer(inv, player) end
     local masks = C.masks()
+    local GLh = ZeD and ZeD.GridLayout
+    local fit = (masks and GLh and GLh.colsAt and ctx.avail) and GLh.colsAt(ctx, C.SCALE) or nil
+    local rewrapped = false
+    local total = (cols and rows) and cols * rows or 0     -- the bag's own squares (the line above the grid counts these)
     if not limited then
         -- as many squares as fit across (an older ZeD-GUI: its own squares)
-        local GLh = ZeD and ZeD.GridLayout
-        cols = (masks and GLh and GLh.colsAt and ctx.avail) and GLh.colsAt(ctx, C.SCALE) or ctx.cols
+        cols = fit or ctx.cols
         rows, limited = G.UNLIMITED, false
+    elseif fit and fit < cols then
+        -- (Nov 18 2026: a bag's grid wider than its column wraps to the column, its squares kept whole: the same
+        -- number of squares, a full last row (so up to a row's worth more), never squares shrunk to fit. The
+        -- director picked square size over grid shape ("big enough ... to see things at a glance", "taller grids").)
+        local n = cols * rows
+        cols = math.max(2, fit)
+        rows = math.ceil(n / cols)
+        rewrapped = true
     end
 
     local memory = L.memory(player, ctx.key)
@@ -134,6 +145,7 @@ function L.layout(ctx)
         cols = cols, rows = rows, memory = memory,
         turnFit = O.turnToFit(), toEnd = O.newToEnd(),
         arrange = arranging,
+        squares = rewrapped and total or nil,
     })
     L.arrangeNext[ctx.key] = nil
 
@@ -149,7 +161,7 @@ function L.layout(ctx)
     -- narrows".) Arrange is the one way to forget on purpose.
     if memory then
         local fresh = {}
-        local keepOld = not limited and not arranging
+        local keepOld = (not limited or rewrapped) and not arranging
         -- (Nov 18 2026, QA at the Deck: the grid is narrower than a remembered spot. While it is, a thing drawn
         -- in a gap may push another off its spot, and a thing wider than every turn of the grid waits in Overflow:
         -- those keep their spots too, so everything goes back when the column is wide again.)
@@ -180,7 +192,8 @@ function L.layout(ctx)
     end
 
     -- For dragging: who is on each square, and which piece holds each item.
-    local last = { cols = cols, rows = rows, limited = limited, owner = {}, pieceOf = {}, inv = inv }
+    local last = { cols = cols, rows = rows, limited = limited, owner = {}, pieceOf = {}, inv = inv,
+                   squares = rewrapped and total or nil }
     local cells, used = {}, 0
     for _, pl in ipairs(res.placed) do
         cells[#cells + 1] = cellOf(pl)
@@ -210,6 +223,9 @@ function L.layout(ctx)
         shapes = masks or nil,
         scale = masks and C.SCALE or nil,
         rows = limited and rows or nil,
+        -- (a grid wrapped to a narrow column: only its first `squares` are the bag's; the rest of the last row is
+        -- blocked. A hook that reads it leaves those out of the empty squares it draws; an older one draws them.)
+        squares = rewrapped and total or nil,
         -- flat: one grid for the whole container, even when the player sorts by
         -- category (a bag is one space). Without it ZeD would make a grid per
         -- category and pack it itself, and the drag ghost and the controller's
@@ -220,7 +236,7 @@ function L.layout(ctx)
         overflowText = getText("UI_ZMS_Overflow"),   -- (short: it is a heading over a narrow column; the help line and the over-the-head note say more)
         aside = (#aside > 0) and strip(aside) or nil,
         asideText = getText("UI_ZMS_Aside"),
-        headLine = limited and getText("UI_ZMS_Squares", tostring(used), tostring(cols * rows)) or nil,
+        headLine = limited and getText("UI_ZMS_Squares", tostring(used), tostring(total)) or nil,
     }
 end
 
@@ -293,7 +309,9 @@ function L.canPlace(items, ctx, x, y, w, h, mask)
     for dy = 0, m.h - 1 do
         for dx = 0, m.w - 1 do
             if m.has[dy * m.w + dx] then
-                local who = last.owner[(y + dy) * last.cols + x + dx]
+                local sq = (y + dy) * last.cols + x + dx
+                if last.squares and sq >= last.squares then return false, getText("UI_ZMS_OffGrid") end
+                local who = last.owner[sq]
                 if who and who ~= mine then return false, getText("UI_ZMS_SomethingThere") end
             end
         end

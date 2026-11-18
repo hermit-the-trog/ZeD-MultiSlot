@@ -891,7 +891,9 @@ at(20, function()
     local last = ZMS.Layout.last[key]
     if not (L and last) then say("ERR the pack has no layout"); return end
     local c, r = ZMS.Grids.forContainer(R.bagInv, p)
-    check(last.limited and last.cols == c and last.rows == r, "Space counts: the pack's grid is its own, " .. c .. " x " .. r, last.cols .. "x" .. last.rows)
+    -- (its own, or wrapped to a narrow column: the same squares plus less than a row)
+    check(last.limited and ((last.cols == c and last.rows == r) or (last.cols < c and last.cols * last.rows >= c * r and last.cols * last.rows < c * r + last.cols)),
+          "Space counts: the pack's grid is its own, " .. c .. " x " .. r .. " (or wrapped to the column)", last.cols .. "x" .. last.rows)
     local used = 0
     for _, rep in ipairs(L.list) do if L.kind[rep] == "grid" then used = used + S.nOf(L, rep) end end
     check(L.headLine == getText("UI_ZMS_Squares", tostring(used), tostring(c * r)), "Space counts: the pack's line counts the shapes' squares", tostring(L.headLine))
@@ -917,7 +919,7 @@ at(60, function()
     check(S.bagCount() == R.countA, "Arrange: nothing left the pack", S.bagCount() .. " of " .. tostring(R.countA))
     R.extra = {}
     local _, rows = ZMS.Grids.forContainer(R.bagInv, p)
-    for _ = 1, last and (last.cols * rows) or 150 do R.extra[#R.extra + 1] = S.give("Base.TinnedBeans", R.bagInv) end
+    for _ = 1, last and (last.cols * math.max(rows, last.rows)) or 150 do R.extra[#R.extra + 1] = S.give("Base.TinnedBeans", R.bagInv) end
     R.countB = S.bagCount()
 end)
 at(90, function()
@@ -1059,11 +1061,17 @@ end
 at(3, function()
     S.recStop()
     local R = S.R
-    do  -- (Nov 18 2026, the director's "taller grids": the pack's own grid, at most 8 across, keeps its squares)
+    do  -- (Nov 18 2026, the director's "taller grids": the pack's own grid, at most 8 across, keeps its squares;
+        -- a grid wider than the column wraps to it, never shrinks: QA zms6 had 67 px at 4K and 21 at the Deck)
         local L0 = S.layOf(R.bagInv)
         local full = ZeD.T.px(52)
-        if L0 then check(L0.cell >= math.floor(full * 0.75), "Space counts: the pack's " .. L0.cols .. "-wide grid keeps its squares (no shrink to fit)",
+        if L0 then check(L0.cell >= math.floor(full * ZMS.Config.SCALE) - 1, "Space counts: the pack's " .. L0.cols .. "-wide grid keeps its squares (no shrink to fit)",
                          L0.cell .. " px, ZeD's " .. full) end
+        local c0, r0 = ZMS.Grids.forContainer(R.bagInv, getPlayer())
+        local last = ZMS.Layout.last[S.keyOf(R.bagInv)]
+        if last then check(last.cols * last.rows >= c0 * r0 and last.cols * last.rows < c0 * r0 + last.cols,
+                           "Space counts: the wrapped grid has the pack's squares, plus less than a row",
+                           last.cols .. " x " .. last.rows .. " for " .. c0 .. " x " .. r0) end
     end
     S.labelCheck(R.axe, "axe")
     S.labelCheck(R.hammer, "hammer")

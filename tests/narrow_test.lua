@@ -11,7 +11,7 @@ ZMS = { Config = { spaceCounts = function() return false end, masks = function()
         Rule = {}, Cells = {} }
 require "ZeDMultiSlot/Pack"
 Events = { OnGameBoot = { Add = function() end } }
-getText = function(k) return k end
+getText = function(k, ...) return table.concat({ k, ... }, " ") end
 getTimestampMs = function() return 0 end
 dofile("42/media/lua/client/ZeDMultiSlot/Layout.lua")
 local L = ZMS.Layout
@@ -64,4 +64,30 @@ a = lay(3)
 local back = {}
 for k, s in pairs(before) do if a[k] ~= s then back[#back + 1] = k .. " " .. tostring(a[k]) .. " not " .. s end end
 check(#back == 0, "3 wide again: everything back where it was (" .. table.concat(back, ", ") .. ")")
+-- (Nov 18 2026, QA zms6: with Space counts a bag's grid wider than its column shrank its squares, 21 px at the Deck.)
+-- Now it wraps to the column with whole squares: the same squares plus less than a row, the line counting the bag's own.
+ZMS.Config.spaceCounts = function() return true end
+ZMS.Grids.forContainer = function() return 5, 3, true end   -- 15 squares
+ZeD = { GridLayout = { colsAt = function(ctx) return ctx.fit end } }
+md.ZMS_Places = nil
+local function layFit(fit)
+  return L.layout({ inv = inv, player = player, key = "bag", cols = 5, avail = 100, fit = fit, items = {} })
+end
+local r = layFit(9)
+check(L.last.bag.cols == 5 and L.last.bag.rows == 3, "Space counts, room to spare: the bag's own 5 x 3 (" .. L.last.bag.cols .. " x " .. L.last.bag.rows .. ")")
+r = layFit(4)
+check(L.last.bag.cols == 4 and L.last.bag.rows == 4, "Space counts, a 4-wide column: wrapped to 4 x 4 (" .. L.last.bag.cols .. " x " .. L.last.bag.rows .. ")")
+check(r.cols == 4 and r.rows == 4 and r.scale == 0.8, "the answer keeps the squares' scale, so nothing shrinks")
+check(r.headLine and r.headLine:sub(-3) == " 15", "the line counts the bag's own 15 squares (" .. tostring(r.headLine) .. ")")
+local usedN = tonumber(r.headLine and r.headLine:match("(%d+) 15$") or "99")
+check(usedN <= 15, "the 16th square (the end of the last row) takes nothing: " .. tostring(usedN) .. " of 15 used")
+local okB, whyB = L.canPlace({ "cd" }, { key = "bag", inv = inv, player = player }, 3, 3, 1, 1)
+check(L.last.bag.squares == 15 and okB == false, "a drop on the 16th square is refused (" .. tostring(whyB) .. ")")
+local placed = 0
+for _, c in ipairs(r.cells) do placed = placed + 1 end
+local over = 0
+for _ in ipairs(r.overflow and r.overflow.cells or r.overflow or {}) do over = over + 1 end
+check(placed + over >= #pieces, "nothing lost when wrapped (" .. placed .. " placed, " .. over .. " in Overflow)")
+r = layFit(5)
+check(L.last.bag.cols == 5 and L.last.bag.rows == 3, "wide again: back to 5 x 3")
 print(fails == 0 and "ALL PASS" or (fails .. " FAILED"))

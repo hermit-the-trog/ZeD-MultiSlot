@@ -114,5 +114,15 @@ check("0.2: Arrange agrees with the rule (fitsAll)", P.fitsAll(mixed, 8, 8))
 check("0.2: a spear (7) does not fit a 5 x 5 bag", not P.fitsAll({ shaped("spear", SPEAR) }, 5, 5))
 check("0.2: a spear fits a 7 x 2 bag, lying flat", P.fitsAll({ shaped("spear", SPEAR) }, 7, 2))
 
+-- (Nov 18 2026) a grid wrapped to a narrow column: 15 squares in a 4 x 4 grid, the 16th takes nothing
+do
+  local six = {}
+  for i = 1, 16 do six[i] = piece("c" .. i, 1, 1) end
+  local w = P.place(six, { cols = 4, rows = 4, squares = 15 })
+  local on16 = false
+  for _, pl in ipairs(w.placed) do if pl.x == 3 and pl.y == 3 then on16 = true end end
+  check("wrapped: 15 placed, 1 over, nothing on the 16th square", #w.placed == 15 and #w.over == 1 and not on16)
+  check("wrapped: the rule agrees (15 fit, 16 don't)", P.fitsAll({ unpack(six, 1, 15) }, 4, 4, 15) and not P.fitsAll(six, 4, 4, 15))
+end
 print(fails == 0 and "all passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

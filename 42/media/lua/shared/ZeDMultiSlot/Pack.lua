@@ -243,9 +243,18 @@ local function turnOf(spot)
 end
 P.turnOf = turnOf
 
---- Could every piece fit in a cols x rows grid? Turning allowed.
-function P.fitsAll(pieces, cols, rows)
+-- A grid wrapped to a narrow column keeps the bag's own number of squares: the squares from `squares` on (the end
+-- of its last row) are taken by this mark, so nothing goes there. (Nov 18 2026.)
+P.BLOCKED = P.BLOCKED or { blocked = true }
+local function blockFrom(occ, cols, rows, squares)
+    if not squares then return end
+    for n = squares, cols * rows - 1 do occ[n] = P.BLOCKED end
+end
+
+--- Could every piece fit in a cols x rows grid (only its first `squares` squares, when given)? Turning allowed.
+function P.fitsAll(pieces, cols, rows, squares)
     local occ = {}
+    blockFrom(occ, cols, rows, squares)
     for _, p in ipairs(biggestFirst(pieces)) do
         local x, y, r = gapFor(occ, cols, rows, p, 0, true, 0)
         if not x then return false end
@@ -260,6 +269,7 @@ end
 ---   opts.turnFit          may a piece be turned to fit (the player's option)
 ---   opts.toEnd            new pieces go after the last placed one, not in the first gap
 ---   opts.arrange          forget the memory and pack biggest first (the Arrange button)
+---   opts.squares          only this many squares, reading order (a grid wrapped to a narrow column; nil: all)
 --- Returns { placed = { { piece, x, y, r, turned, shape } ... }, over = { piece ... },
 ---           occ = occupied, repacked = true when the memory had to be dropped }
 ---   (turned: true when r is not 0, as 0.1 had it; shape: the piece's shape as it lies)
@@ -267,6 +277,7 @@ function P.place(pieces, opts)
     local cols, rows = opts.cols, opts.rows
     local memory = (not opts.arrange) and opts.memory or nil
     local occ, placed, rest = {}, {}, {}
+    blockFrom(occ, cols, rows, opts.squares)
     local endAt = 0                                   -- (for toEnd: the square after the last placed piece)
 
     -- 1. Remembered spots, where they are still free.
@@ -303,7 +314,7 @@ function P.place(pieces, opts)
     -- 3. Something left over, but the whole lot WOULD fit packed tight: the
     --    player's arrangement is what's in the way, not the bag. Pack it tight
     --    so the grid agrees with the rule (P.fitsAll), and say so.
-    if #over > 0 and not opts.arrange and P.fitsAll(pieces, cols, rows) then
+    if #over > 0 and not opts.arrange and P.fitsAll(pieces, cols, rows, opts.squares) then
         local again = {}
         for k, v in pairs(opts) do again[k] = v end
         again.arrange, again.turnFit = true, true
