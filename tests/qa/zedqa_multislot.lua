@@ -125,7 +125,9 @@ at(10, function() shot("1_sizes_shown") end)
 at(10, function() SV.Rule = 2; relayout() end)
 at(60, function()
     local last = ZMS.Layout.last.player
-    check(last and last.limited and last.cols == 6 and last.rows == 5, "Space counts: the pockets are 6 x 5 (0.2's finer squares)", last and (last.cols .. "x" .. last.rows))
+    -- (Nov 18 2026: a column narrower than 6 squares wraps the pockets, the same 30 squares plus less than a row)
+    check(last and last.limited and ((last.cols == 6 and last.rows == 5) or (last.cols < 6 and last.cols * last.rows >= 30 and last.cols * last.rows < 30 + last.cols)),
+          "Space counts: the pockets are 6 x 5 (0.2's finer squares), or wrapped to the column", last and (last.cols .. "x" .. last.rows))
     local ok, why = ZMS.Rule.check(R.hammer or R.rifle, inv, p)
     say("the rule on one more thing into the full pockets: " .. tostring(ok) .. " | " .. tostring(why))
 end)
