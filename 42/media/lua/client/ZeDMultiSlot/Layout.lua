@@ -149,16 +149,32 @@ function L.layout(ctx)
     -- narrows".) Arrange is the one way to forget on purpose.
     if memory then
         local fresh = {}
+        local keepOld = not limited and not arranging
+        -- (Nov 18 2026, QA at the Deck: the grid is narrower than a remembered spot. While it is, a thing drawn
+        -- in a gap may push another off its spot, and a thing wider than every turn of the grid waits in Overflow:
+        -- those keep their spots too, so everything goes back when the column is wide again.)
+        local narrowed = false
+        if keepOld then
+            for _, pl in ipairs(res.placed) do
+                local old = memory[pl.piece.key]
+                if old and old.x + Pack.shapeOf(pl.piece, old.r).w > cols then narrowed = true end
+            end
+            for _, pc in ipairs(res.over or {}) do if memory[pc.key] then narrowed = true end end
+        end
         for _, pl in ipairs(res.placed) do
             local key = pl.piece.key
             local old = memory[key]
-            local oldW = old and Pack.shapeOf(pl.piece, old.r).w
-            if old and not limited and not arranging and old.x + oldW > cols then
-                fresh[key] = old                                     -- off this narrower grid: keep the old spot
+            if old and narrowed then
+                fresh[key] = old                                     -- a narrower grid: keep the old spot
             else
                 fresh[key] = { x = pl.x, y = pl.y, r = (pl.r ~= 0) and pl.r or nil }
             end
             if wait then wait[key] = nil end        -- it arrived: no longer waiting
+        end
+        if narrowed then
+            for _, pc in ipairs(res.over or {}) do
+                if memory[pc.key] then fresh[pc.key] = memory[pc.key] end   -- waiting in Overflow for now
+            end
         end
         player:getModData().ZMS_Places[ctx.key] = fresh
     end

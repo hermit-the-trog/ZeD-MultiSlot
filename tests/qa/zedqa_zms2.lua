@@ -500,6 +500,22 @@ at(5, function()
             if not R.hole and not L.has[R.axe][dy * bw + dx] and not last.owner[y * last.cols + x] then R.hole = { x, y } end
         end
     end
+    -- (Nov 18 2026: with the bigger squares the pack fills the axe's holes as it packs. Then take a hole square held
+    -- by some other thing and forget that thing's spot: the battery's spot wins and that thing packs elsewhere.)
+    if not R.hole then
+        local mem = ZMS.Layout.memory(p, S.keyOf(R.bagInv))
+        for dy = 0, L.sqh[R.axe] - 1 do
+            for dx = 0, bw - 1 do
+                local x, y = L.sqx[R.axe] + dx, L.sqy[R.axe] + dy
+                local own = last.owner[y * last.cols + x]
+                if not R.hole and not L.has[R.axe][dy * bw + dx] and own and own.key then
+                    R.hole = { x, y }
+                    if own ~= pc then mem[own.key] = nil end
+                    say("the axe's holes are all packed: the battery takes " .. x .. "," .. y .. " from " .. tostring(own.key))
+                end
+            end
+        end
+    end
     if not (pc and R.hole) then say("ERR no free square in the axe's hole"); return end
     ZMS.Layout.memory(p, S.keyOf(R.bagInv))[pc.key] = { x = R.hole[1], y = R.hole[2] }
     GL.dirty(R.bagInv)
@@ -694,8 +710,10 @@ function S.drag(job)
 end
 S.ensureSteps("before the mouse drags")
 say("not run: drops by mouse here (the add-on's drop and rule paths are zedqa_multislot.lua's)")
-S.drag({ name = "axe", get = function() return S.R.axe end, turns = 4, shot = "3_drag_green" })
-S.drag({ name = "bat", get = function() return S.R.bat1 end, turns = 2 })
+-- (Nov 18 2026: the picture is the bat's. With the bigger squares a packed pack has no free 3 x 6 for the axe, so
+-- its walk finds no green spot; the bat's 1 x 5 finds one.)
+S.drag({ name = "axe", get = function() return S.R.axe end, turns = 4 })
+S.drag({ name = "bat", get = function() return S.R.bat1 end, turns = 2, shot = "3_drag_green" })
 S.drag({ name = "rifle", get = function() return S.R.rifle end })
 S.drag({ name = "hammer", get = function() return S.R.hammer end })
 S.ensureSteps("before the controller")

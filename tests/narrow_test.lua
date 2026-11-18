@@ -40,4 +40,28 @@ a = lay(3); check(a.rifle == "2,0", "3 wide again: the rifle back at 2,0 (" .. a
 check(a.cd == "0,0" and a.hammer == "1,0", "the others never moved (cd " .. a.cd .. ", hammer " .. a.hammer .. ")")
 L.arrangeNext.bag = true; a = lay(2); a = lay(3)
 check(md.ZMS_Places.bag.rifle.x < 2, "Arrange at 2 wide forgets the old spot on purpose")
+-- (Nov 18 2026, QA at the Deck: one remembered spot changed while the column was narrow.) Two ways that can happen:
+-- a thing remembered INSIDE the narrow grid pushed off its spot by one drawn in a gap, and a thing wider than every
+-- turn of the narrow grid waiting in Overflow. Both keep their spots while the grid is narrower.
+pieces[#pieces + 1] = { key = "crate", rep = "crate", items = { "crate" }, w = 3, h = 3 }
+md.ZMS_Places = nil
+L.arrangeNext.bag = nil
+a = lay(3)
+md.ZMS_Places.bag.rifle = { x = 2, y = 0 }
+md.ZMS_Places.bag.cd = { x = 0, y = 2 }
+a = lay(3)
+local before = {}
+for k, v in pairs(md.ZMS_Places.bag) do before[k] = v.x .. "," .. v.y end
+a = lay(2)
+local moved = {}
+for k, s in pairs(before) do
+  local v = md.ZMS_Places.bag[k]
+  if not (v and (v.x .. "," .. v.y) == s) then moved[#moved + 1] = k end
+end
+table.sort(moved)
+check(#moved == 0, "2 wide: every remembered spot is kept, the crate in Overflow too (changed: " .. table.concat(moved, " ") .. ")")
+a = lay(3)
+local back = {}
+for k, s in pairs(before) do if a[k] ~= s then back[#back + 1] = k .. " " .. tostring(a[k]) .. " not " .. s end end
+check(#back == 0, "3 wide again: everything back where it was (" .. table.concat(back, ", ") .. ")")
 print(fails == 0 and "ALL PASS" or (fails .. " FAILED"))
