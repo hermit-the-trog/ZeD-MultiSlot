@@ -27,7 +27,7 @@
 --   own arrangement.
 --
 -- 0.2: shaped items (Shapes.lua). With ZeD-GUI's hook version 2 each cell is
--- handed as its mask ("XXX/XXX/X..") and the squares are two thirds of ZeD's;
+-- handed as its mask ("XXX/XXX/X..") in squares of C.SCALE (ZeD's full size);
 -- with an older ZeD-GUI each shape goes as its box, a block (Config.masks).
 -- ============================================================================
 
@@ -113,7 +113,7 @@ function L.layout(ctx)
     if space then cols, rows, limited = G.forContainer(inv, player) end
     local masks = C.masks()
     if not limited then
-        -- as many of the finer squares as fit across (an older ZeD-GUI: its own squares)
+        -- as many squares as fit across (an older ZeD-GUI: its own squares)
         local GLh = ZeD and ZeD.GridLayout
         cols = (masks and GLh and GLh.colsAt and ctx.avail) and GLh.colsAt(ctx, C.SCALE) or ctx.cols
         rows, limited = G.UNLIMITED, false
@@ -190,7 +190,7 @@ function L.layout(ctx)
     return {
         cells = cells,
         cols = cols,
-        -- 0.2: each cell drawn as its shape, in squares two thirds of ZeD's (hook version 2)
+        -- 0.2: each cell drawn as its shape, in squares of C.SCALE (hook version 2)
         shapes = masks or nil,
         scale = masks and C.SCALE or nil,
         rows = limited and rows or nil,

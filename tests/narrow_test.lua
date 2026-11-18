@@ -4,7 +4,7 @@
 package.path = "42/media/lua/shared/?.lua;" .. package.path
 local realRequire = require
 function require(n) if n == "ZeDMultiSlot/Pack" then return realRequire(n) end end
-ZMS = { Config = { spaceCounts = function() return false end, masks = function() return true end, SCALE = 2 / 3 },
+ZMS = { Config = { spaceCounts = function() return false end, masks = function() return true end, SCALE = 1 },
         Grids = { UNLIMITED = 1000, forContainer = function() return 3, 3, true end },
         Options = { sizesOn = function() return true end, turnToFit = function() return true end, newToEnd = function() return false end,
                     showEmpty = function() return true end, noFitMark = function() return false end },

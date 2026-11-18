@@ -114,7 +114,7 @@ Things worth knowing, from ZeD's own header (`42/media/lua/client/ZeD/GridLayout
 - Check the version before you register: `(ZeD.GridLayout.VERSION or 0) >= 1`.
 - Version 2 (ZeD-GUI 0.3.0-beta19) adds shaped cells: a cell's `mask` (its squares row by row, `"XXX/XXX/X../X.."`;
   the holes in its box are free for other cells), `shapes = true` (every cell drawn square by square, tinted, the
-  picture in its first square), `scale` (smaller squares than ZeD's; this add-on uses two thirds), `ctx.avail`,
+  picture in its first square), `scale` (squares smaller than ZeD's, 0.4 to 1; this add-on uses 1, ZeD's own size), `ctx.avail`,
   `ctx.cell`, `ctx.gap` and `ZeD.GridLayout.colsAt(ctx, scale)`, and a third answer from `dragShape` (the mask as it
   lies) that `canPlace` receives as its seventh argument. This add-on checks the version and sends blocks to a
   version 1 ZeD-GUI (`ZMS.Config.masks()`), so it never asks for more than ZeD has.
