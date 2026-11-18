@@ -21,8 +21,8 @@
 --      Arrange (no overlap, biggest first, nothing leaves); the Overflow strip (a pack stuffed past its squares,
 --      nothing leaves); Sizes shown (no strip, the would-not-fit marks); narrowing the Character window keeps every
 --      remembered spot and nothing leaves; widening puts every thing back where it was
---   E  labels (read from what the cell draws): weight top right of the top row's run (axe, hammer), on the last
---      square for a one-wide knife (Build's call); condition strip and the stack count on the last square
+--   E  labels (read from what the cell draws): the weight, the condition strip and a stack's count all on the
+--      shape's first square, the picture's (the director, Nov 18 2026)
 --   F  themes Dark, Light, High contrast: the axe's tint at the theme's lightness, the lines inside one shade darker
 --      (0.8), the outline dark (0.45), read from what the cell draws
 --   G  old saves: 0.1's spots (character mod data ZMS_Places, no ZMS_PlacesV stamp) are forgotten once, things are
@@ -1029,38 +1029,39 @@ at(10, function()
 end)
 S.ensureSteps("labels", true)
 at(20, function() S.parkPointer(); S.recStart() end)
-function S.labelCheck(item, what, oneWide)
+-- (Nov 18 2026, the director: "move status and numbers back to icon tile". The weight, the condition strip and a
+-- stack's count are all on the shape's FIRST square, the picture's, laid out as ZeD's own tile; the other squares
+-- carry only the tint and the lines. Read from what the cell draws, with a little slack for the outline.)
+function S.labelCheck(item, what)
     local L = S.layOf(S.R.bagInv)
     local ax, cy, g = S.cellAt(L, item)
     if not ax then say("ERR " .. what .. ": its cell is not on screen (labels not read)"); return end
     local px = ZeD.T.px
-    if oneWide then
-        local st = L.cell + L.gap
-        check((g.wx == g.ix and g.wy == g.iy) or g.wy == g.fy or g.wy == g.fy + st, what .. " (one wide): the weight sits on its top square, its second square or its last square", g.wx .. "," .. g.wy .. " top " .. g.fx .. "," .. g.fy)
-    else
-        check(g.wy == g.fy and g.wx > g.fx, what .. ": the weight's square is the top row's last", g.wx .. "," .. g.wy)
-    end
+    local fx, fy, sq = ax + g.fx, cy + g.fy, g.cell
     local wt = string.format("%.1f", item:getUnequippedWeight() or 0)
-    local hit = nil
+    local hit, elsewhere = nil, nil
     for _, t in ipairs(S.rec.texts) do
         if t[1] == wt then
             local tw = ZeD.TM:MeasureStringX(t[4], wt)
-            if near(t[2] + tw, ax + g.wx + g.cell - px(3), 1) and near(t[3], cy + g.wy + px(1), 1) then hit = t end
+            if t[2] + tw <= fx + sq + 1 and t[2] + tw >= fx + sq / 2 and t[3] >= fy - 1 and t[3] < fy + sq / 3 then hit = t
+            elseif t[2] >= ax and t[2] < ax + g.bw and t[3] >= cy and t[3] < cy + g.bh then elsewhere = t end
         end
     end
-    check(hit ~= nil, what .. ": the weight " .. wt .. " is drawn at the top right of that square")
-    local lx, ly, cond = ax + g.ix, cy + g.iy, nil
+    check(hit ~= nil, what .. ": the weight " .. wt .. " is drawn at the top right of the picture's square",
+          elsewhere and ("drawn at " .. (elsewhere[2] - ax) .. "," .. (elsewhere[3] - cy) .. " in the cell instead") or "")
+    local cond = nil
     for _, q in ipairs(S.rec.rects) do
-        if q[1] >= lx and q[1] < lx + px(6) and q[2] >= ly + g.cell / 2 and q[2] < ly + g.cell and q[3] > g.cell / 2 and q[3] < g.cell then cond = q end
+        if q[1] >= fx - 1 and q[1] < fx + px(6) and q[2] >= fy + sq / 2 and q[2] < fy + sq and q[3] > sq / 2 and q[3] <= sq + 1 then cond = q end
     end
-    if cond then check(true, what .. ": the condition strip is drawn along the last square's foot") else say("not read: " .. what .. "'s condition strip (no rect at its last square's foot; see the pictures)") end
+    if cond then check(true, what .. ": the condition strip is drawn along the picture's square's foot")
+    else say("not read: " .. what .. "'s condition strip (no rect at the picture's square's foot; see the pictures)") end
 end
 at(3, function()
     S.recStop()
     local R = S.R
-    S.labelCheck(R.axe, "axe", false)
-    S.labelCheck(R.hammer, "hammer", false)
-    S.labelCheck(R.knife, "knife", true)
+    S.labelCheck(R.axe, "axe")
+    S.labelCheck(R.hammer, "hammer")
+    S.labelCheck(R.knife, "knife")
     local L = S.layOf(R.bagInv)
     local rep = nil
     for _, it in ipairs(L and L.list or {}) do
@@ -1072,9 +1073,9 @@ at(3, function()
     if not ax then say("ERR the shared square is not on screen"); return end
     local s, hit = "(" .. L.stacks[rep].count .. ")", false
     for _, t in ipairs(S.rec.texts) do
-        if t[1] == s and t[2] >= ax + g.ix and t[2] < ax + g.ix + g.cell and t[3] >= cy + g.iy and t[3] < cy + g.iy + g.cell then hit = true end
+        if t[1] == s and t[2] >= ax + g.fx and t[2] < ax + g.fx + g.cell and t[3] >= cy + g.fy and t[3] < cy + g.fy + g.cell then hit = true end
     end
-    if hit then check(true, "the count " .. s .. " is drawn on the last square (" .. S.nameOf(rep) .. ")") else say("not read: the count " .. s .. " (not drawn by drawText at the last square; see the pictures)") end
+    if hit then check(true, "the count " .. s .. " is drawn on the picture's square (" .. S.nameOf(rep) .. ")") else say("not read: the count " .. s .. " (not drawn by drawText on the picture's square; see the pictures)") end
 end)
 
 -- ---------------------------------------------------------------------------
