@@ -1059,6 +1059,12 @@ end
 at(3, function()
     S.recStop()
     local R = S.R
+    do  -- (Nov 18 2026, the director's "taller grids": the pack's own grid, at most 8 across, keeps its squares)
+        local L0 = S.layOf(R.bagInv)
+        local full = ZeD.T.px(52)
+        if L0 then check(L0.cell >= math.floor(full * 0.75), "Space counts: the pack's " .. L0.cols .. "-wide grid keeps its squares (no shrink to fit)",
+                         L0.cell .. " px, ZeD's " .. full) end
+    end
     S.labelCheck(R.axe, "axe")
     S.labelCheck(R.hammer, "hammer")
     S.labelCheck(R.knife, "knife")

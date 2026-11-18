@@ -33,7 +33,8 @@ ZMS = ZMS or {}
 ZMS.Grids = ZMS.Grids or {}
 local G = ZMS.Grids
 
-G.MAX_COLS = 15          -- the widest grid; a bigger container grows down (0.2: 0.1's 10 in finer squares)
+G.MAX_COLS = 8           -- the widest grid; a bigger container grows down. (Nov 18 2026, the director: "taller grids", so a
+                         -- big bag keeps four-fifths squares in a window rather than shrinking them to fit; 0.2.0-beta1 had 15)
 G.UNLIMITED = 1000       -- rows for a container with no limit (the floor)
 
 --- A grid for a capacity: cols, rows.
