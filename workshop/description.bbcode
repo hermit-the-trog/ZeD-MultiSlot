@@ -42,7 +42,7 @@ Items take simple shapes: straight runs of squares, upright or lying flat, never
 [*][b]Pistol:[/b] pistols and revolvers.
 [*][b]Block:[/b] everything else, sized by weight; clothing folded; bags by their own grid.
 [/list]
-Each shape comes from what the game already knows about the item (its weapon type, how it is held, its weight), and a short hand-made list fixes the few that come out wrong (shovels, rakes, guitars, fishing rods). Items from other mods take their family's shape with no list needed. The squares are ZeD's full size, so each picture, weight and count reads at a glance. An item takes more squares than in 0.1, so a bag has more of them and holds about what it did; a full bag takes more room on screen. Spots saved by 0.1 are in the old squares and are forgotten once: the first layout places things fresh, and nothing leaves a bag.
+Each shape comes from what the game already knows about the item (its weapon type, how it is held, its weight), and a short hand-made list fixes the few that come out wrong (shovels, rakes, guitars, fishing rods). Items from other mods take their family's shape with no list needed. The squares are nearly ZeD's full size, so each picture, weight and count reads at a glance. An item takes more squares than in 0.1, so a bag has more of them and holds about what it did; a full bag takes more room on screen. Spots saved by 0.1 are in the old squares and are forgotten once: the first layout places things fresh, and nothing leaves a bag.
 
 [h2]For mod makers[/h2]
 The add-on is built on ZeD-GUI's public hooks (ZeD.GridLayout, ZeD.ItemRules, ZeD.Options) and its code is written to be read. Shape your own mod's items with one line, written row by row (X a square, a dot a gap):

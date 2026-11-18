@@ -49,8 +49,8 @@ function C.spaceCounts() return sv("Rule", 1) == 2 end
 
 --- How many squares a bag gets per unit of capacity (BagRoom: 1 Tight, 2 Standard, 3 Roomy).
 --- 0.2: an item takes more squares than in 0.1 (its shape), so a bag has 2.25 times as many
---- (0.1's 2.0 / 2.5 / 3.0 per unit) and holds about what it held in 0.1. (The squares are ZeD's
---- full size again since Nov 18 2026, so a bag takes more room on screen than in 0.1.)
+--- (0.1's 2.0 / 2.5 / 3.0 per unit) and holds about what it held in 0.1. (The squares are four
+--- fifths of ZeD's since Nov 18 2026, so a bag takes more room on screen than in 0.1.)
 local ROOM = { 4.5, 5.6, 6.75 }
 function C.squaresPerCapacity() return ROOM[sv("BagRoom", 2)] or 5.6 end
 
@@ -80,8 +80,9 @@ function C.masks()
     return true
 end
 
---- The squares' size as a share of ZeD's own. ZeD's full square (the director, Nov 18 2026: "big enough for
---- the picture, so you can see things at a glance"): the picture, weight and count side by side. Was two thirds.
-C.SCALE = 1
+--- The squares' size as a share of ZeD's own: four fifths (the director, Nov 18 2026). 0.2.0-beta1 had two thirds;
+--- the director asked for squares "big enough for picture so you can see things at a glance", then, after seeing
+--- ZeD's full size fill the default windows (3 squares across), "a little bit smaller".
+C.SCALE = 0.8
 
 return C

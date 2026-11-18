@@ -638,7 +638,33 @@ function S.dCancel()
     S.mute(false)
     S.parkPointer()
 end
+-- (Nov 18 2026, 0.2.0-beta2's bigger squares: a thing low in the pack can be scrolled out of the view, its first
+-- square past the column's foot, so a press there starts nothing. Scroll the view a tenth at a time until the
+-- thing's first square is wholly in view, before the press.)
+function S.inView(item)
+    local c = S.content()
+    local gv, z = c and c._gv, S.zone(item)
+    if not (gv and z and gv.top and gv.visH) then return false end
+    return z.y >= gv.top and z.y + z.h <= gv.top + gv.visH
+end
+function S.dShow(job, i)
+    if job.shown then return end
+    local item = job.get()
+    if item and S.inView(item) then
+        job.shown = true
+        if i > 1 then say(job.name .. ": scrolled into view (" .. (i - 1) .. " tenths)") end
+        return
+    end
+    local c = S.content()
+    local sc = c and c._scroll
+    if sc and sc.setScrollPos then pcall(function() sc:setScrollPos(math.min(1, (i - 1) / 10)) end) end
+end
 function S.drag(job)
+    job.shown = false
+    for i = 1, 12 do
+        local ii = i
+        at(3, function() S.dShow(job, ii) end)
+    end
     at(15, function() S.dPrep(job) end)
     at(2, function() S.dPress(job) end)
     for i = 1, 71 do
@@ -660,6 +686,11 @@ function S.drag(job)
         end)
     end
     at(2, function() S.dCancel() end)
+    at(2, function()
+        local c = S.content()
+        local sc = c and c._scroll
+        if sc and sc.setScrollPos then pcall(function() sc:setScrollPos(0) end) end
+    end)
 end
 S.ensureSteps("before the mouse drags")
 say("not run: drops by mouse here (the add-on's drop and rule paths are zedqa_multislot.lua's)")
@@ -1108,10 +1139,11 @@ at(10, function() SV.Rule = 2; ZMS.Actions.arrange(S.R.bagInv, p); S.relayout() 
 -- the packed pack beside the inventory: both columns
 S.ensureSteps("the packed-pack picture", false)
 -- (what the pictures must show: the pack's big things on screen)
-function S.packedCheck(what)
+function S.packedCheck(what, keys)
+    keys = keys or { "axe", "rifle", "bat1", "hammer", "pistol" }
     local miss = {}
-    for _, k in ipairs({ "axe", "rifle", "bat1", "hammer", "pistol" }) do if S.R[k] and S.R[k]:getContainer() == S.R.bagInv and not S.zone(S.R[k]) then miss[#miss + 1] = k end end
-    check(#miss == 0, what .. ": the pack's axe, rifle, bat, hammer and pistol are on screen", table.concat(miss, ", "))
+    for _, k in ipairs(keys) do if S.R[k] and S.R[k]:getContainer() == S.R.bagInv and not S.zone(S.R[k]) then miss[#miss + 1] = k end end
+    check(#miss == 0, what .. ": the pack's " .. table.concat(keys, ", ") .. " are on screen", table.concat(miss, ", "))
 end
 at(20, function() S.parkPointer(); S.packedCheck("packed-pack picture") end)
 at(30, function() S.forPicture(); shot("2_packed_bag"); S.mute(false) end)
@@ -1230,9 +1262,17 @@ function S.columnsCheck(what)
         end
         local L = panel and GL.layoutOf(panel, inv)
         if L and L.ovHeadY ~= nil then
-            local n = 0
-            for _, rep in ipairs(L.list) do if L.kind[rep] == "over" then n = n + 1 end end
-            over[#over + 1] = name .. " (" .. n .. ")"
+            -- (Nov 18 2026, bigger squares: a thing wider than every turn of it fits no narrow column, so it waits in
+            -- Overflow by the rule, as in Sizes shown above: a bag set down on the Ground. Only the others count.)
+            local n, wide = 0, 0
+            for _, rep in ipairs(L.list) do
+                if L.kind[rep] == "over" then
+                    local ok, m = pcall(ZMS.Shapes.pieceShape, rep)
+                    if ok and m and math.min(m.w, m.h) > L.cols then wide = wide + 1 else n = n + 1 end
+                end
+            end
+            if wide > 0 then say(what .. ": " .. name .. " has " .. wide .. " thing(s) wider than its column in Overflow (allowed)") end
+            if n > 0 then over[#over + 1] = name .. " (" .. n .. ")" end
         end
     end
     local pk = S.kg(p:getInventory())
@@ -1341,7 +1381,7 @@ at(40, function()
     check(Lb ~= nil and Lb.shapes == true and not ZMS.Config.spaceCounts(), "full screen: the pack's column is a shaped grid, Sizes shown",
           Lb and (Lb.cols .. " squares across") or "")
     S.columnsCheck("full screen")
-    S.packedCheck("full-screen picture")
+    S.packedCheck("full-screen picture", { "axe", "rifle" })   -- (default windows: the biggest, which Arrange puts first; the rest may sit below)
     S.showcase()
 end)
 at(30, function() S.showcase(); shot("1_full_screen"); S.mute(false) end)

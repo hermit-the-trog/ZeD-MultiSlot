@@ -27,7 +27,7 @@
 --   own arrangement.
 --
 -- 0.2: shaped items (Shapes.lua). With ZeD-GUI's hook version 2 each cell is
--- handed as its mask ("XXX/XXX/X..") in squares of C.SCALE (ZeD's full size);
+-- handed as its mask ("XXX/XXX/X..") in squares of C.SCALE (four fifths of ZeD's);
 -- with an older ZeD-GUI each shape goes as its box, a block (Config.masks).
 -- ============================================================================
 
