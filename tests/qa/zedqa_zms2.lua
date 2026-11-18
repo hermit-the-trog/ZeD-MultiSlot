@@ -432,6 +432,9 @@ at(2, function()
     pcall(function() S.was.speed = getGameSpeed() end)
     check((GL.VERSION or 0) >= 2 and ZMS.Config.masks(), "ZeD-GUI's hook draws shapes (version 2)", "VERSION " .. tostring(GL.VERSION))
     SV.Rule, SV.Overflow, SV.Nest = 1, 1, 1
+    -- (Nov 18 2026, the director: "retake the picture gallery in dark mode": every picture in the Dark theme;
+    -- the theme checks in F switch it on their own, and I puts the player's theme back)
+    ZeD.applyTheme("dark", S.was.theme[2], S.was.theme[3])
 end)
 at(15, function()
     local w = S.cw()
@@ -1120,7 +1123,7 @@ for _, base in ipairs({ "dark", "light", "hicon" }) do
     at(3, function() S.themeCheck(bk) end)
     at(30, function() S.forPicture(); shot("theme_" .. bk); S.mute(false) end)
 end
-at(5, function() ZeD.applyTheme(S.was.theme[1], S.was.theme[2], S.was.theme[3]) end)
+at(5, function() ZeD.applyTheme("dark", S.was.theme[2], S.was.theme[3]) end)   -- (back to Dark for the pictures)
 
 -- ---------------------------------------------------------------------------
 -- G. an old 0.1 save: spots with no version stamp
@@ -1447,7 +1450,7 @@ at(30, function() S.showcase(); shot("6_cover_dark"); S.mute(false) end)
 at(5, function()
     S.overlay(false)
     S.cheats(false)
-    ZeD.applyTheme(S.was.theme[1], S.was.theme[2], S.was.theme[3])
+    -- (the theme stays Dark for ZeD setup's picture; I puts the player's back)
     local w, r0 = S.cw(), S.was.rect
     if w and r0 then w:setX(r0[1]); w:setY(r0[2]); w:setWidth(r0[3]); w:setHeight(r0[4]); if w.onResize then pcall(w.onResize, w) end end
     local ww, wr = ZeD_WorldWindow.getWindow(pn), S.was.wrect
