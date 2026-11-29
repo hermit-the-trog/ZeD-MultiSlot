@@ -5,10 +5,11 @@ picture drawn pixel by pixel, the American flag desktop, the white menu bar, a Z
 the foot (BETA, as on ZeD-GUI's). Inside the window: the real grid, cropped from an in-game capture (a Small Backpack holding a
 disc, a hammer, a rifle lying 1 x 4 and an axe standing 2 x 4), and beside it "Big things take more squares."
 
-Writes three files beside the mod (the game and Steam read them):
+Writes two files beside the mod (the game and Steam read them):
   preview.png  512 x 512, the Workshop listing picture (nearest-neighbour, no blur)
   poster.png   512 x 512, the picture in the game's Mods list
-  icon.png      64 x 64, the small one in the game's Mods list
+icon.png, the small one in the Mods list, is not made here since Nov 20 2026: it is the ZeD family's disk
+(ZeD.UI: ZeDUI/tools/modicon, py modicon.py slots orange <repo>/42/icon.png).
 
 usage: python -I tools/make_cover.py <out-dir>
 """
@@ -139,5 +140,4 @@ if __name__ == "__main__":
     big.paste(shot, (x0, y0))
     big.save(os.path.join(OUT, "preview.png"))
     big.save(os.path.join(OUT, "poster.png"))
-    im.resize((64, 64), Image.LANCZOS).save(os.path.join(OUT, "icon.png"))
-    print("wrote preview.png, poster.png (512) and icon.png (64) to", OUT)
+    print("wrote preview.png and poster.png (512) to", OUT)

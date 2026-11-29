@@ -20,15 +20,19 @@ characters for this mod), so the page text must stay under about 7,900.
 import os
 import shutil
 
-TITLE = "ZeD Multi-Slot [BETA]"
+TITLE = "ZeD-GUI: Multi-Slot"               # the mod's name= in 42/mod.info (ZeD.UI: ZeDUI/tools/modicon/README.md); 1.0, no [BETA]
 FOLDER = "ZeD-MultiSlot"
-TAGS = "Build 42;Interface;QoL;WIP"
+TAGS = "Build 42;Interface;QoL"               # WIP dropped at 1.0 (Nov 29 2026)
 VISIBILITY = "public"
 LIMIT = 7900
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 WORKSHOP = os.path.join(os.path.expanduser("~"), "Zomboid", "Workshop", FOLDER)
+# From 1.0 the page text is written in ZeD.UI with the other add-ons' pages (Hermit-reviewed). Staging reads it fresh
+# from there and keeps a copy in workshop/description.bbcode; with no ZeD.UI checkout, the copy is used.
+ZED_DESC = os.path.join(os.path.expanduser("~"), "Zomboid", "mods", "ZeD-UI", "ZeDUI", "workshop", "addons",
+                        "multislot_description_1.0.bbcode")
 
 
 def keep_id():
@@ -55,7 +59,11 @@ def main():
     size = sum(os.path.getsize(os.path.join(p, x)) for p, _, f in os.walk(dest) for x in f)
     print("STAGED %d files, %.2f MB -> %s" % (n, size / 1e6, dest))
 
-    desc = open(os.path.join(REPO, "workshop", "description.bbcode"), encoding="utf8").read().replace("\r\n", "\n").strip()
+    copy = os.path.join(REPO, "workshop", "description.bbcode")
+    if os.path.isfile(ZED_DESC):
+        shutil.copyfile(ZED_DESC, copy)
+        print("page text read fresh from", ZED_DESC)
+    desc = open(copy, encoding="utf8").read().replace("\r\n", "\n").strip()
     if len(desc) > LIMIT:
         raise SystemExit("STOP: the page text is %d characters, over %d" % (len(desc), LIMIT))
     rows = ["version=1"] + (["id=" + item] if item else []) + ["title=" + TITLE]
