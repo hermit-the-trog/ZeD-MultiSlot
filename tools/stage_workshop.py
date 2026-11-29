@@ -1,6 +1,6 @@
 """Stage ZeD Multi-Slot for the Workshop (Nov 16 2026).
 
-usage: python -I tools/stage_workshop.py
+usage: python -I tools/stage_workshop.py [new ZeD-GUI item id, to fill ZEDGUI_LINK in the page]
 
 What it does:
   1. copies the mod (42/ and common/, plus ADDON_GUIDE.md and LICENSE.txt into 42/) to
@@ -18,6 +18,7 @@ Steam's description limit is 8,000 characters, and the game adds a "Workshop ID"
 characters for this mod), so the page text must stay under about 7,900.
 """
 import os
+import sys
 import shutil
 
 TITLE = "ZeD-GUI: Multi-Slot"               # the mod's name= in 42/mod.info (ZeD.UI: ZeDUI/tools/modicon/README.md); 1.0, no [BETA]
@@ -64,6 +65,14 @@ def main():
         shutil.copyfile(ZED_DESC, copy)
         print("page text read fresh from", ZED_DESC)
     desc = open(copy, encoding="utf8").read().replace("\r\n", "\n").strip()
+    # 1.0 (Nov 29 2026): ZeD-GUI 1.0 is a NEW Workshop item, so the page says ZEDGUI_LINK until it exists. All three
+    # (ZeD-GUI, Loadouts, this update) go up together on Hermit's go: stage again then with the new item's id.
+    if "ZEDGUI_LINK" in desc:
+        if len(sys.argv) > 1 and sys.argv[1].isdigit():
+            desc = desc.replace("ZEDGUI_LINK", "https://steamcommunity.com/sharedfiles/filedetails/?id=" + sys.argv[1])
+        else:
+            print("NOT READY TO UPLOAD: the page still says ZEDGUI_LINK. Stage again with the new ZeD-GUI item's id:"
+                  " python -I tools/stage_workshop.py <id>")
     if len(desc) > LIMIT:
         raise SystemExit("STOP: the page text is %d characters, over %d" % (len(desc), LIMIT))
     rows = ["version=1"] + (["id=" + item] if item else []) + ["title=" + TITLE]
