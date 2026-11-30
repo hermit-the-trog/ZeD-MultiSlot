@@ -24,7 +24,6 @@ import shutil
 TITLE = "ZeD-GUI: Multi-Slot"               # the mod's name= in 42/mod.info (ZeD.UI: ZeDUI/tools/modicon/README.md); 1.0, no [BETA]
 FOLDER = "ZeD-MultiSlot"
 TAGS = "Build 42;Interface;QoL"               # WIP dropped at 1.0 (Nov 29 2026)
-VISIBILITY = "public"
 LIMIT = 7900
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,18 +33,21 @@ WORKSHOP = os.path.join(os.path.expanduser("~"), "Zomboid", "Workshop", FOLDER)
 # Multi-Slot session, which owns the add-on). ZeD.UI's addons/multislot_description_1.0.bbcode was the draft.
 
 
-def keep_id():
+def keep(key, default):
     p = os.path.join(WORKSHOP, "workshop.txt")
     if not os.path.isfile(p):
-        return None
+        return default
     for line in open(p, encoding="utf8"):
-        if line.startswith("id="):
-            return line.strip()[3:]
-    return None
+        if line.startswith(key + "="):
+            return line.strip()[len(key) + 1:]
+    return default
 
 
 def main():
-    item = keep_id()
+    item = keep("id", None)
+    # Visibility is never set here (Nov 30 2026): the item is Hidden until release day, on Hermit's word, and goes
+    # public at ZeD.UI's release step (ZeDUI/tools/release/release_1_0.py). Restaging keeps what workshop.txt says.
+    visibility = keep("visibility", "private")
     contents = os.path.join(WORKSHOP, "Contents")
     if os.path.isdir(contents):
         shutil.rmtree(contents)                       # only the staging copy this tool made
@@ -72,10 +74,10 @@ def main():
         raise SystemExit("STOP: the page text is %d characters, over %d" % (len(desc), LIMIT))
     rows = ["version=1"] + (["id=" + item] if item else []) + ["title=" + TITLE]
     rows += ["description=" + line for line in desc.split("\n")]
-    rows += ["tags=" + TAGS, "visibility=" + VISIBILITY]
+    rows += ["tags=" + TAGS, "visibility=" + visibility]
     open(os.path.join(WORKSHOP, "workshop.txt"), "w", encoding="utf8", newline="\n").write("\n".join(rows) + "\n")
     shutil.copy2(os.path.join(REPO, "workshop", "preview.png"), os.path.join(WORKSHOP, "preview.png"))
-    print("workshop.txt: item %s, %s, page text %d characters" % (item or "new", VISIBILITY, len(desc)))
+    print("workshop.txt: item %s, %s, page text %d characters" % (item or "new", visibility, len(desc)))
 
 
 if __name__ == "__main__":
