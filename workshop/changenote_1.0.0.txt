@@ -1,0 +1,11 @@
+1.0.0
+
+ZeD-GUI: Multi-Slot 1.0, out of beta. It plays the same as 0.2.0-beta2; your saves and where you put things carry over.
+
+Since 0.2.0-beta2:
+- The name is now ZeD-GUI: Multi-Slot, with no [BETA].
+- It needs ZeD-GUI 1.0, the new ZeD-GUI item.
+- A new cover, and the ZeD family's disk as its icon in the Mods list.
+- A new Workshop page.
+
+Checked in game at 4K and Steam Deck size before 0.2.0-beta2: every check passed, and nothing in the game code has changed since.
