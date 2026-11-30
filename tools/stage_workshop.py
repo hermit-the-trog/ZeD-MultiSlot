@@ -30,10 +30,8 @@ LIMIT = 7900
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 WORKSHOP = os.path.join(os.path.expanduser("~"), "Zomboid", "Workshop", FOLDER)
-# From 1.0 the page text is written in ZeD.UI with the other add-ons' pages (Hermit-reviewed). Staging reads it fresh
-# from there and keeps a copy in workshop/description.bbcode; with no ZeD.UI checkout, the copy is used.
-ZED_DESC = os.path.join(os.path.expanduser("~"), "Zomboid", "mods", "ZeD-UI", "ZeDUI", "workshop", "addons",
-                        "multislot_description_1.0.bbcode")
+# The page text is workshop/description.bbcode, this repo's own (Nov 30 2026: Hermit's final 1.0 text, given to the
+# Multi-Slot session, which owns the add-on). ZeD.UI's addons/multislot_description_1.0.bbcode was the draft.
 
 
 def keep_id():
@@ -61,9 +59,6 @@ def main():
     print("STAGED %d files, %.2f MB -> %s" % (n, size / 1e6, dest))
 
     copy = os.path.join(REPO, "workshop", "description.bbcode")
-    if os.path.isfile(ZED_DESC):
-        shutil.copyfile(ZED_DESC, copy)
-        print("page text read fresh from", ZED_DESC)
     desc = open(copy, encoding="utf8").read().replace("\r\n", "\n").strip()
     # 1.0 (Nov 29 2026): ZeD-GUI 1.0 is a NEW Workshop item, so the page says ZEDGUI_LINK until it exists. All three
     # (ZeD-GUI, Loadouts, this update) go up together on Hermit's go: stage again then with the new item's id.

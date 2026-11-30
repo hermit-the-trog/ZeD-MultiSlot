@@ -1,32 +1,35 @@
-[h1]Escape from inventory minigame.[/h1]
-ZeD-GUI: Multi-Slot is an add-on for [url=ZEDGUI_LINK]ZeD-GUI[/url]. In ZeD-GUI's grid view, items take shapes: an axe is a head and a handle, a rifle a barrel over a short stock, a hammer a T, and small things fit in the gaps beside them. Thirty shotgun shells share one square.
+[h1]Escape from Inventory minigame.[/h1]
+ZeD-GUI: Multi-Slot is an add-on for [url=ZEDGUI_LINK]ZeD-GUI[/url]. In ZeD-GUI's grid view, items take shapes: an axe is a head and a handle, a rifle is a barrel over a short stock, a hammer is a T, and small things fit in the gaps beside them. Thirty shotgun shells share one square.
+
 [img]https://raw.githubusercontent.com/hermit-the-trog/ZeD.UI/main/ZeDUI/workshop/description_img/addons/multislot_subscribe.gif[/img]
 
-Works with Build 42: Yes | Multiplayer: Yes | Safe to add and remove from an existing save: Yes
+Build 42: Yes | Multiplayer: Yes | Add or remove mid-save: Yes
 Version: 1.0 | Workshop ID: 3841153250 | Mod ID: ZeDMultiSlot
 
 [b]📌 Needs ZeD-GUI.[/b]
 
+Remove it at any time and your things stay in their bags.
+
 [h3]🎲 Two ways to play[/h3]
-Picked per world, in the sandbox settings. On a server, the server picks for everyone.
+You pick one per world in the sandbox settings. On a server, the server picks for everyone.
 [list]
-[*]Sizes shown, the default: items draw at their size in the grid and weight still decides what fits, as in the game. Nothing about the game's balance changes.
-[*]Space counts: every bag has fixed squares, and a thing goes in only if it fits the squares and the weight. A rifle needs a long gap, and a bag of small things can be full before it is heavy.
+[*]Sizes shown (the default): items are drawn at their size in the grid, and weight still decides what fits, as in the base game. Nothing about the game's balance changes.
+[*]Space counts: every bag has a fixed number of squares, and a thing goes in only if it fits both the squares and the weight. A rifle needs a long gap, and a bag of small things can be full before it is heavy.
 [/list]
 
 [h3]✋ Moving things[/h3]
 [list]
-[*]Mouse: drag an item to the square you want. Its outline is green where it fits and red where something is in the way. Press R or roll the wheel while dragging to turn it.
+[*]Mouse: drag an item to the square you want. Its outline is green where it fits and red where something is in the way. Press R or roll the mouse wheel while dragging to turn it.
 [*]Controller: hold X to pick an item up, move it square by square with the D-pad, tap A to turn it and let go of X to put it down.
 [*]Turn and Arrange are in the item's menu and the container's buttons. Arrange packs a bag tight, biggest things first.
-[*]A bag in a bag takes its own size, and a bigger bag never goes in a smaller one.
+[*]A bag inside a bag takes as many squares as its own grid, so a 6 x 5 bag needs a 6 x 5 space, and a bigger bag never goes in a smaller one.
 [*]Worn things, things in your hands and things on your belt take no squares.
 [*]Things that arrive with no room wait in an Overflow strip under the grid until you sort them.
 [*]Where you put things is remembered, even when the window narrows and widens again.
 [/list]
 
 [h3]🔷 Shapes[/h3]
-Items take simple shapes: straight runs of squares, upright or lying flat. The game's own picture sits in the first square, and the shape takes a soft tint of the item's color.
+Shapes are built from straight rows and columns of squares, never diagonals. The game's own picture sits in the first square, and the shape takes a soft tint of the item's color.
 [list]
 [*]Straight: knives, crowbars, pipes, bats and spears.
 [*]Head on one side: hatchets and axes.
@@ -35,18 +38,23 @@ Items take simple shapes: straight runs of squares, upright or lying flat. The g
 [*]Pistol: pistols and revolvers.
 [*]Block: everything else. Clothing is folded, and bags take their own grid.
 [/list]
-Items from other mods take their family's shape with no list needed.
+Items from other mods fall into these shapes on their own, with no patch needed.
 
 [h3]⚙️ Settings[/h3]
 [list]
-[*]In the sandbox settings, for the world: Space rule, Bag room, Pockets, Bags in bags, When it doesn't fit, and Small things share a square.
-[*]In ZeD setup, in the Multi-slot inventory group, for you: Item sizes in the grid, Show empty squares, New items go, Turn items to fit, and the Would-not-fit mark.
+[*]For the world, in the sandbox settings: Space rule, Bag room, Pockets, Bags in bags, When it doesn't fit, and Small things share a square.
+[*]For you, in ZeD setup under Multi-slot inventory: Item sizes in the grid, Show empty squares, New items go, Turn items to fit, and the Would-not-fit mark.
 [/list]
 
 [h3]🔧 For mod makers[/h3]
-Multi-Slot is built on ZeD-GUI's add-on hooks, and its code is written to be read. Shape your own mod's items with one line, written row by row (X a square, a dot a gap):
+Multi-Slot is built on ZeD-GUI's add-on hooks, and its code is written to be read. You can shape your own mod's items with one line, written row by row, where X is a square and a dot is a gap:
+
 [code]ZMS.Shapes.set("MyMod.BattleAxe", "XXX/XXX/X../X../X../X..")[/code]
-or take a family's shape: [code]ZMS.Shapes.set("MyMod.Dagger", ZMS.Shapes.FAMILIES.knife)[/code]
+
+Or borrow an existing shape:
+
+[code]ZMS.Shapes.set("MyMod.Dagger", ZMS.Shapes.FAMILIES.knife)[/code]
+
 A step-by-step guide to making a ZeD-GUI add-on (ADDON_GUIDE.md) comes with the mod.
 
-Made by Hermit the Trog. ZeD-GUI's [url=https://github.com/hermit-the-trog/ZeD.UI/blob/main/LICENSE]source-available license[/url] covers it.
+Designed and directed by Hermit the Trog, an artist and designer. The code was written by Claude to his direction. It is on [url=https://github.com/hermit-the-trog/ZeD-MultiSlot]GitHub[/url] under ZeD-GUI's [url=https://github.com/hermit-the-trog/ZeD-MultiSlot/blob/master/LICENSE.txt]source-available license[/url].
