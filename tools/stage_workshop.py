@@ -45,9 +45,9 @@ def keep(key, default):
 
 def main():
     item = keep("id", None)
-    # Visibility is never set here (Nov 30 2026): the item is Hidden until release day, on Hermit's word, and goes
-    # public at ZeD.UI's release step (ZeDUI/tools/release/release_1_0.py). Restaging keeps what workshop.txt says.
-    visibility = keep("visibility", "private")
+    # Public (Hermit, Dec 1 2026: all our mods are public and stay so; the game's Upload reads this line, and
+    # "private" here would hide the live item)
+    visibility = "public"
     contents = os.path.join(WORKSHOP, "Contents")
     if os.path.isdir(contents):
         shutil.rmtree(contents)                       # only the staging copy this tool made
