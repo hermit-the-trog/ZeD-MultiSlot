@@ -3,8 +3,10 @@ ZeD-GUI: Multi-Slot is an add-on for [url=ZEDGUI_LINK]ZeD-GUI[/url]. In ZeD-GUI'
 
 [img]https://raw.githubusercontent.com/hermit-the-trog/ZeD.UI/main/ZeDUI/workshop/description_img/addons/multislot_subscribe.gif[/img]
 
-Build 42: Yes | Multiplayer: Yes | Add or remove mid-save: Yes
-Version: 1.0 | Workshop ID: 3841153250 | Mod ID: ZeDMultiSlot
+Build 42.22: [b]Yes[/b] | Build 42.23 RC: [b]No[/b] | Multiplayer: [b]Yes[/b]
+Controller: [b]Yes[/b] | Keyboard & Mouse: [b]Yes[/b] | Steamdeck: [b]Yes[/b]
+Install/Uninstall mid-save: [b]Yes[/b]
+Version: [b]1.0[/b] | Workshop ID: [b]3841153250[/b] | Mod ID: [b]ZeDMultiSlot[/b]
 
 [b]📌 Needs ZeD-GUI.[/b]
 
@@ -49,11 +51,11 @@ Items from other mods fall into these shapes on their own, with no patch needed.
 [h3]🔧 For mod makers[/h3]
 Multi-Slot is built on ZeD-GUI's add-on hooks, and its code is written to be read. You can shape your own mod's items with one line, written row by row, where X is a square and a dot is a gap:
 
-[code]ZMS.Shapes.set("MyMod.BattleAxe", "XXX/XXX/X../X../X../X..")[/code]
+[code]ZMS.Shapes.set('MyMod.BattleAxe', 'XXX/XXX/X../X../X../X..')[/code]
 
 Or borrow an existing shape:
 
-[code]ZMS.Shapes.set("MyMod.Dagger", ZMS.Shapes.FAMILIES.knife)[/code]
+[code]ZMS.Shapes.set('MyMod.Dagger', ZMS.Shapes.FAMILIES.knife)[/code]
 
 A step-by-step guide to making a ZeD-GUI add-on (ADDON_GUIDE.md) comes with the mod.
 
