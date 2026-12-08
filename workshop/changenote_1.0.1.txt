@@ -1,0 +1,7 @@
+1.0.1
+
+Bags in bags, fixed:
+- A bag wider than your inventory column now fits inside another bag. Before, a big bag like the school bag went to Overflow even with room to spare.
+- Dragging a wide bag in: green now means it really fits, and red tells you why it does not.
+
+New Workshop pictures: drag and drop, turn, Arrange, controller and bags in bags, all from the game.

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi-Slot gallery review</title>
+<meta name="claude:search" content="A review page for new Workshop gallery pictures of a Project Zomboid inventory add-on. One picture at a time, moving clips and stills, with Previous and Next buttons and a short note under each. Dark window-chrome look.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Mono:wght@400;500&family=Fira+Sans+Condensed:wght@400;500&display=swap">
+<style>
+/* VOICE: plain and quiet, a review desk
+   IDEA: a System 7 window holding one picture at a time
+   PICTURE: the game capture itself, full size
+   COLOUR and TYPE: ZeD dark tokens, accent orange; Fira Mono chrome, Fira Sans Condensed body
+   LAYOUT: one window, picture centred, note and buttons in the foot band */
+:root{color-scheme:dark;--base:#1a1a1e;--s1:#222226;--s2:#2a2a2e;--s3:#333338;--line:rgba(255,255,255,.10);--strong:rgba(255,255,255,.20);--ink:#d4d4d8;--dim:rgba(255,255,255,.45);--acc:#d4922a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#111114;color:var(--ink);font:16px/1.5 'Fira Sans Condensed',sans-serif;overflow-x:clip;display:flex;justify-content:center;padding:16px}
+.win{width:min(1240px,100%);background:var(--base);border:1px solid var(--strong)}
+.bar{height:20px;display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(var(--s3) 0 2px,var(--s2) 2px 4px);border-bottom:1px solid var(--strong);position:relative}
+.bar span{background:var(--s2);padding:0 10px;font:12px 'Fira Mono',monospace;color:var(--acc)}
+.stage{display:flex;justify-content:center;align-items:center;padding:16px;background:#0c0c0e;min-height:60vh}
+.stage img{max-width:100%;max-height:78vh;display:block;image-rendering:auto}
+.foot{display:flex;gap:12px;align-items:center;padding:10px 14px;background:var(--s2);border-top:1px solid var(--line);flex-wrap:wrap}
+.note{flex:1 1 300px}
+.note b{font:500 14px 'Fira Mono',monospace;color:var(--acc);font-weight:500}
+.note p{margin:2px 0 0;color:var(--ink)}
+.count{font:12px 'Fira Mono',monospace;color:var(--dim)}
+button{position:relative;padding:6px 16px;min-height:36px;border:1px solid var(--strong);border-radius:4px;background:var(--s2);color:var(--ink);font:13px 'Fira Mono',monospace;cursor:pointer}
+button::before{content:"";position:absolute;inset:2px;border:1px solid var(--strong);border-radius:2px;pointer-events:none}
+button.def,button.def::before{border-color:var(--acc)}button.def{color:var(--acc)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.dots{display:flex;gap:6px;padding:8px 14px;background:var(--s1);border-top:1px solid var(--line);flex-wrap:wrap}
+.dots button{padding:4px 10px;min-height:32px;font-size:12px}
+.dots button[aria-current=true],.dots button[aria-current=true]::before{border-color:var(--acc)}.dots button[aria-current=true]{color:var(--acc)}
+</style></head><body>
+<div class="win">
+  <div class="bar"><span>Multi-Slot gallery</span></div>
+  <div class="stage"><img id="pic" alt=""></div>
+  <div class="foot">
+    <div class="note"><b id="name"></b><p id="say"></p></div>
+    <span class="count" id="count"></span>
+    <button id="prev">Previous</button><button id="next" class="def">Next</button>
+  </div>
+  <div class="dots" id="dots"></div>
+</div>
+<script>{
+const P=[
+ {f:'1_drag.gif',n:'Drag and drop',s:'The axe goes red over the tools (Something is in the way), then green in the open rows, and is put down there.'},
+ {f:'2_turn.gif',n:'Turn',s:'The rifle is picked up, R turns it on the way, and it lands upright in the open rows.'},
+ {f:'3_arrange.gif',n:'Arrange',s:'An untidy pack, tidied one thing at a time in the order Arrange packs them, then Arrange’s own result. Space counts is on: 50 of 160 squares.'},
+ {f:'4_pad.gif',n:'Controller',s:'The pointing hand on the hammer, hold X to pick it up, the D-pad moves it square by square, A turns it, and it is let go where it turns green.'},
+ {f:'5_bag.gif',n:'Bags in bags',s:'A school bag picked up off the ground, red over the pack’s things, green over the open rows, and in: a bag takes as many squares as it holds.'},
+ {f:'6_full_screen.jpg',n:'Full screen',s:'The game as played: Jon in the living room, the pack open on the left and the ground on the right.'},
+ {f:'7_setup.jpg',n:'ZeD setup',s:'ZeD setup scrolled to the Multi-slot inventory group.'}
+];
+let i=0;const $=id=>document.getElementById(id);
+$('dots').innerHTML=P.map((p,k)=>`<button data-k="${k}">${p.n}</button>`).join('');
+function show(k){i=(k+P.length)%P.length;const p=P[i];$('pic').src=p.f;$('pic').alt=p.n;$('name').textContent=p.n;$('say').textContent=p.s;$('count').textContent=(i+1)+' of '+P.length;
+ for(const b of $('dots').children)b.setAttribute('aria-current',b.dataset.k==i);try{location.hash='p'+(i+1)}catch(e){}}
+$('prev').onclick=()=>show(i-1);$('next').onclick=()=>show(i+1);
+$('dots').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.k)};
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')show(i-1);if(e.key==='ArrowRight')show(i+1)});
+const m=/^#p(\d+)$/.exec(location.hash);show(m?+m[1]-1:0);
+}</script>
+</body></html>
