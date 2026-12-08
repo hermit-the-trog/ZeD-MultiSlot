@@ -1,0 +1,17 @@
+# ZeD-MultiSlot/tests/qa/zms_gallery.txt (Dec 7 2026): Multi-Slot 1.0's Workshop gallery (zedqa_zms_gallery.lua), in Jon
+# Zomboid's world: a copy of the gallery world with Multi-Slot on (Saves/Sandbox/ZeD-Shots-MultiSlot). Paths relative to
+# ZeD-UI's ZeDUI/tools/qa. Run windowed 1920x1080:
+#   pwsh -File ZeDUI/tools/qa/zedqa_run.ps1 -ShotSave ZeD-Shots-MultiSlot -Mode windowed -Manifest <this file>
+zedqa_prelude.lua | pre | timeout=120
+gallery_v2_world.lua | wld | timeout=240
+gallery_v2_tidy.lua | tdy | timeout=60
+zedqa_pin_windows.lua | pnw | timeout=60
+gallery_b11_look.lua | g14l | timeout=60
+gallery_daylight.lua | day | timeout=120
+gallery_b10_glasses.lua | gls | timeout=60
+gallery_hidecon.lua | hcn | timeout=60
+gallery_unload.lua | unl | timeout=60
+gallery_v1_c2_common.lua | gv1c | timeout=60
+C:/Users/danie/Zomboid/ZeD-MultiSlot/tests/qa/zedqa_zms_gallery.lua | zgal | timeout=2400
+gallery_reload.lua | rel | timeout=60
+gallery_t14_end.lua | g14e | timeout=60
