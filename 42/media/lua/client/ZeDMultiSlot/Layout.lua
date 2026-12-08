@@ -116,17 +116,8 @@ function L.layout(ctx)
     local fit = (masks and GLh and GLh.colsAt and ctx.avail) and GLh.colsAt(ctx, C.SCALE) or nil
     local rewrapped = false
     local total = (cols and rows) and cols * rows or 0     -- the bag's own squares (the line above the grid counts these)
-    if not limited then
-        -- as many squares as fit across (an older ZeD-GUI: its own squares)
-        cols = fit or ctx.cols
-        rows, limited = G.UNLIMITED, false
-    elseif fit and fit < cols then
-        -- (Nov 18 2026: a bag's grid wider than its column wraps to the column, its squares kept whole: the same
-        -- number of squares, a full last row (so up to a row's worth more), never squares shrunk to fit. The
-        -- director picked square size over grid shape ("big enough ... to see things at a glance", "taller grids").)
-        -- (never narrower than its widest thing needs, at its narrowest turn: everything the bag holds fits the
-        -- wrapped grid too. QA zms7 at the Deck: a purse's 6-wide block in a pack wrapped to 5 went to Overflow.
-        -- Then the squares shrink a little, as before, only as far as that thing needs.)
+    -- the widest thing at its narrowest turn (turned only with Turn items to fit): no grid is made narrower than this
+    local function widestNeed()
         local need = 2
         local turns = O.turnToFit()
         for _, pc in ipairs(pieces) do
@@ -136,6 +127,25 @@ function L.layout(ctx)
             end
             if narrow > need then need = narrow end
         end
+        return need
+    end
+    if not limited then
+        -- as many squares as fit across (an older ZeD-GUI: its own squares)
+        -- (Dec 8 2026: never narrower than its widest thing, as the wrapped grid below. Space counts off, a school
+        -- bag 8 wide in a pack in a column 7 wide could never be laid out: it sat in Overflow for good. The squares
+        -- shrink a little for it, as they do for a wrapped grid.)
+        cols = fit or ctx.cols
+        local need = widestNeed()
+        if cols and need > cols then cols = math.min(need, G.MAX_COLS or need) end
+        rows, limited = G.UNLIMITED, false
+    elseif fit and fit < cols then
+        -- (Nov 18 2026: a bag's grid wider than its column wraps to the column, its squares kept whole: the same
+        -- number of squares, a full last row (so up to a row's worth more), never squares shrunk to fit. The
+        -- director picked square size over grid shape ("big enough ... to see things at a glance", "taller grids").)
+        -- (never narrower than its widest thing needs, at its narrowest turn: everything the bag holds fits the
+        -- wrapped grid too. QA zms7 at the Deck: a purse's 6-wide block in a pack wrapped to 5 went to Overflow.
+        -- Then the squares shrink a little, as before, only as far as that thing needs.)
+        local need = widestNeed()
         local wrapTo = math.min(cols, math.max(fit, need))
         if wrapTo < cols then
             local n = cols * rows
@@ -315,11 +325,17 @@ function L.canPlace(items, ctx, x, y, w, h, mask)
     local first = dragOf(items, ctx)
     local last = ctx and L.last[ctx.key]
     if not (first and last) then return true end
+    -- (Dec 8 2026) judged by the thing's real shape as it lies, not the w x h ZeD asks with: ZeD cuts a shape wider
+    -- than the grid down to the grid's width (GridLayout's shapeFrom), so a school bag 8 wide in a pack wrapped to 7
+    -- showed green, and the drop then laid out the real 8-wide bag, which went back to Overflow
+    local okR, real = pcall(dragMask, first)
+    if not okR then real = nil end
+    local m = Pack.mask(mask) or Pack.block(w, h)
+    if real and (real.w ~= m.w or real.h ~= m.h) then m, w, h = real, real.w, real.h end
     if x < 0 or y < 0 or x + w > last.cols or (last.limited and y + h > last.rows) then
         return false, getText("UI_ZMS_OffGrid")
     end
     -- the squares of its shape (or its block): free, or held by the very thing being dragged
-    local m = Pack.mask(mask) or Pack.block(w, h)
     local mine = last.pieceOf[first]
     for dy = 0, m.h - 1 do
         for dx = 0, m.w - 1 do
