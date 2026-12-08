@@ -55,6 +55,12 @@ check(not r.overflow and spot(r, "school") ~= nil, "the bag is laid out, not in 
 pieces = { pc("crate"), pc("box") }
 r = L.layout(ctx7)
 check(r.cols == 7, "without it the grid is the column's 7 again (" .. tostring(r.cols) .. ")")
+-- 4. dragged in from elsewhere while the grid is still 7 wide: judged on the grid it will widen to (8): green on
+-- free rows, red where something is, red past the widest grid
+check(select(1, L.canPlace({ "school" }, ctx7, 0, 8, 7, 11)) == true, "the 8-wide bag dragged in, asked as 7 wide on free rows: green")
+check(select(1, L.canPlace({ "school" }, ctx7, 0, 0, 7, 11)) == false, "over the crate: red")
+shapes.huge = P.block(9, 2); _G.huge = "huge"
+check(select(1, L.canPlace({ "huge" }, ctx7, 0, 8, 7, 2)) == false, "9 wide, past the widest grid (8): red")
 
 print(fails == 0 and "all passed" or (fails .. " failed"))
 os.exit(fails == 0 and 0 or 1)

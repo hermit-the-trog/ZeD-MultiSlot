@@ -332,7 +332,12 @@ function L.canPlace(items, ctx, x, y, w, h, mask)
     if not okR then real = nil end
     local m = Pack.mask(mask) or Pack.block(w, h)
     if real and (real.w ~= m.w or real.h ~= m.h) then m, w, h = real, real.w, real.h end
-    if x < 0 or y < 0 or x + w > last.cols or (last.limited and y + h > last.rows) then
+    -- a grid with no row limit (Space counts off) widens for its widest thing once that thing is in (L.layout), so a
+    -- drop judges it as it will be: the new columns on the right are free. (Dec 8 2026: a school bag 8 wide could not
+    -- be dragged off the ground into a pack 7 wide, yet arrived fine by any other way.)
+    local cols = last.cols
+    if not last.limited and w > cols then cols = math.min(w, G.MAX_COLS or w) end
+    if x < 0 or y < 0 or x + w > cols or (last.limited and y + h > last.rows) then
         return false, getText("UI_ZMS_OffGrid")
     end
     -- the squares of its shape (or its block): free, or held by the very thing being dragged
@@ -342,7 +347,7 @@ function L.canPlace(items, ctx, x, y, w, h, mask)
             if m.has[dy * m.w + dx] then
                 local sq = (y + dy) * last.cols + x + dx
                 if last.squares and sq >= last.squares then return false, getText("UI_ZMS_OffGrid") end
-                local who = last.owner[sq]
+                local who = (x + dx < last.cols) and last.owner[sq] or nil   -- (a widened column holds nothing yet)
                 if who and who ~= mine then return false, getText("UI_ZMS_SomethingThere") end
             end
         end
